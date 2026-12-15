@@ -13,7 +13,8 @@ Capibara runs on its own, without a language model, and its output is designed f
 - **Normalization before matching.** An emulator runs the program's own code to find the functions that it looks up by name or by hashes of export names, and the strings that it builds on the stack or decrypts. Encoded arithmetic is simplified, and code behind branches that always go the same way is marked unreachable. Rules then match what the obfuscation hid, and the report says which technique hid it.
 - **Verdicts with evidence.** Each match comes with the derivation that proves it and a verdict: confirmed by an execution witness that Capibara replayed, possible, or unreachable from any entry point.
 - **Obfuscation metrics grounded in formal methods.** For each conditional branch, Capibara records the cheapest analysis that proves it always goes the same way, the share of inputs that take it, and the work that a SAT solver needs to prove it. It also measures how much encoded arithmetic simplification removes, how much of what rules match only normalization shows, and classical signs such as control-flow flattening.
-- **Shareable rule packs.** Rules live in versioned Git repositories with their own tests, which run against fact snapshots instead of samples, so authors can share tests without sharing malware. capa's rules can be imported.
+- **Shareable rule packs.** Rules live in versioned Git repositories with their own tests, which run against fact snapshots instead of samples, so authors can share tests without sharing malware. Packs are signed with the SSH keys that authors use for Git, found in a shared index, and checked for rules that duplicate others. capa's rules can be imported.
+- **Plugins in a sandbox.** Packs can ship WebAssembly plugins for what rules can't express, such as running a program's own routine that decrypts its strings. Plugins run with no access to the file system or the network, within limits.
 - **Questions in the rule language.** `capibara query` answers any question about a file in the rule language, from cached facts.
 - **Built for scripts and agents.** The JSON report is deterministic and follows a published JSON Schema, and `capibara mcp` serves the analysis as tools over the Model Context Protocol.
 
@@ -114,7 +115,7 @@ S	Library	Name	F	Function
 
 ### Rule packs
 
-A rule pack is a directory, usually a Git repository, with rules, tests, and optionally signatures of library functions. [examples/packs/starter](examples/packs/starter) is a small example. A rule looks like this:
+A rule pack is a directory, usually a Git repository, with rules, tests, and optionally signatures of library functions and plugins. [examples/packs/starter](examples/packs/starter) is a small example, and [the rule authors' guide](docs/rule-authors.md) explains how to write, test, and publish a pack. A rule looks like this:
 
 ```
 rule host.memory.allocate_rwx {
@@ -138,9 +139,22 @@ Manage packs with `capibara pack`:
 capibara pack add https://example.com/rules.git@^1.0   # install a pack and its dependencies
 capibara pack list                                      # list the installed packs
 capibara pack update                                    # update within version requirements
-capibara pack lint path/to/pack                         # check a pack's rules
-capibara pack test path/to/pack                         # run a pack's tests
+capibara pack verify                                    # check the installed packs' files and signatures
+capibara pack new my_pack                               # start a pack
+capibara pack lint my_pack                              # check its rules, and find redundant ones
+capibara pack test my_pack                              # run its tests
+capibara pack sign my_pack --key ~/.ssh/id_ed25519     # sign a release
 ```
+
+The shared index lists packs by name, with the keys that sign them:
+
+```sh
+capibara index update               # get the newest copy of the index
+capibara index search network       # find packs
+capibara pack add example_net@^1.0  # install one by name
+```
+
+`capibara pack trust` chooses the keys to trust, and `--require-signature` refuses packs that a trusted key didn't sign. [examples/plugins](examples/plugins) holds the SDK for plugins in Rust and an example plugin.
 
 To use capa's rules, translate them into a pack and install it:
 
@@ -180,6 +194,8 @@ The JSON report follows the JSON Schema in [schema/report.schema.json](schema/re
 - [Normalization](docs/normalization.md): the emulator and the passes that recover hidden calls and strings.
 - [Formal metrics](docs/formal-metrics.md): the abstract interpreter, the branch and expression metrics, and their evaluation on obfuscated programs.
 - [Interfaces](docs/interfaces.md): the library, the fact cache, queries, the published schemas, and the MCP server.
+- [Writing rules](docs/rule-authors.md): a guide for rule authors, from a first rule to a signed pack in the shared index, with plugins.
+- [Community](docs/community.md): the redundancy check, the wider capa import, pack signatures, the shared index, and plugins.
 
 ## Development
 

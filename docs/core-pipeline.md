@@ -281,7 +281,7 @@ The inputs are regression tests in `crates/capibara-loader/tests/regressions` an
 ## Follow-up work
 
 - Look into the functions that vivisect and Capibara recover differently, which account for most of the locations that only capa reports.
-- Translate COM features of capa rules into the bytes of their GUIDs.
+- Translate COM features of capa rules into the bytes of their GUIDs. M6 added this, as [community.md](community.md) describes.
 - Profile the engine with capa's rules, so that large files stay well within the budget.
 - Extend the report with the fields that later milestones add: separate evidence and hidden features.
 

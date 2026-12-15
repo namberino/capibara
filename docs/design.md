@@ -480,7 +480,7 @@ The `capibara pack lint` command checks each rule before it is used:
 - **Safety.** Every variable in the rule head must appear in a positive condition in the rule body.
 - **Stratification.** Negation must not form a cycle.
 - **Cost.** The checker warns about conditions that share no variables, because they produce a cross product.
-- **Redundancy.** For rules without recursion, the checker tests whether one rule always matches when another does. This test is called conjunctive query containment, and it is decidable for this class of rules. It finds duplicate rules across packs from different authors.
+- **Redundancy.** For rules without recursion, the checker tests whether one rule always matches when another does. This test is called conjunctive query containment, and it is decidable for this class of rules. It finds duplicate rules across packs from different authors, clauses that other clauses cover, and conditions that other conditions imply. The checker is sound for the whole language: it treats negation, comparisons, and counts conservatively and recursive predicates by name, so what it reports is redundant, though it can miss some. [community.md](community.md) describes it.
 
 #### Evaluation engine
 
@@ -498,7 +498,7 @@ Engines that compile rules into Rust or C++ at build time, such as `ascent`, `cr
 
 #### Importing capa rules
 
-The `capibara pack import-capa` command translates capa rules into Capibara rules. It translates features such as API names, strings, numbers, and characteristics, and maps capa scopes to Capibara scopes. It lists every rule it can't translate, with the reason. The translated pack keeps the capa license notice and attribution. Library rules, which capa marks with `lib: true`, stay out of reports, as in capa.
+The `capibara pack import-capa` command translates capa rules into Capibara rules. It translates features such as API names, strings, numbers, characteristics, and COM classes and interfaces, and maps capa scopes to Capibara scopes. capa's `call` blocks, which capa matches only in dynamic analysis, become conditions on the arguments that the data flow finds at a call. It lists every rule it can't translate, with the reason. The translated pack keeps the capa license notice and attribution. Library rules, which capa marks with `lib: true`, stay out of reports, as in capa.
 
 ### Rule packs
 
@@ -507,10 +507,13 @@ A rule pack is a directory, usually a Git repository, with the following layout:
 ```
 example_net/
   pack.toml
+  pack.sig
   rules/
     download_and_execute.rule
   signatures/
     libcurl.sig
+  plugins/
+    config.wasm
   tests/
     tests.toml
     snapshots/
@@ -531,16 +534,29 @@ license = "Apache-2.0"
 core = { git = "https://github.com/example/capibara-core-rules", version = "^1.0" }
 ```
 
-Pack names use lowercase letters, digits, and underscores, so that they can appear in rule names.
+Pack names use lowercase letters, digits, and underscores, so that they can appear in rule names. A dependency without `git` or `path` comes from the shared index, by its name.
 
 Packs are managed with the following commands:
 
-- `capibara pack add <git-url>@<version>` installs a pack and its dependencies.
+- `capibara pack new` makes a pack with a manifest, an example rule, and a file for tests.
+- `capibara pack add <source>@<version>` installs a pack and its dependencies, from a Git URL, a local directory, or the shared index by name.
 - `capibara pack update` updates packs within their version constraints.
 - `capibara pack lint` runs the rule checks.
 - `capibara pack test` runs the pack's tests.
+- `capibara pack sign`, `capibara pack verify`, and `capibara pack trust` sign packs, check their signatures, and choose the keys to trust.
+- `capibara index update` and `capibara index search` get a copy of the shared index and search it.
 
-Capibara records the exact installed versions in a lock file so that results can be reproduced. Packs can also be installed from a local directory or an archive, for machines without network access. Signature checking for packs is optional, and the signing method is decided in milestone M6. A shared index of packs, kept as a Git repository, can follow later.
+Capibara records the exact installed versions in a lock file so that results can be reproduced, with the digest of each pack's files and the key that signed it. Packs can also be installed from a local directory, for machines without network access.
+
+#### Signatures
+
+Signatures are optional, and use SSH signatures with Ed25519 keys, the format of `ssh-keygen -Y sign`, which Git uses to sign commits. Authors sign with the keys they already have, and GitHub publishes them, so users can see whose key signed a pack. A pack's digest lists the SHA-256 hash of each of its files, and `capibara pack sign` signs it in the namespace `capibara-pack`, so that a signature made for another purpose can't pass for a pack's. Capibara verifies signatures offline, in Rust.
+
+Users decide which keys to trust, for one pack or for every pack, and the shared index lists the keys of the packs it lists. Installation always refuses a signature that doesn't match the pack's files. Once a signed version of a pack is installed, a later version must be signed by the same key or by one that the user trusts, so that someone who takes over a pack's repository can't replace its rules unnoticed. Users can require trusted signatures for every pack.
+
+#### The shared index
+
+The shared index is a Git repository with a file for each pack, which names the pack's repository, its description, and the keys that sign it. Authors add packs with pull requests, whose checks install each new pack, lint it, and run its tests. The packs stay in their authors' repositories. The default index is [github.com/namberino/capibara-index](https://github.com/namberino/capibara-index), and a user's configuration can name another, such as an index of an organization's own packs.
 
 #### Tests and fact snapshots
 
@@ -558,7 +574,7 @@ A snapshot is text: one fact per line in the syntax of the rule language, with m
 
 ### Plugins
 
-Some contributions can't be written as rules, such as a decoder for one malware family's configuration format. Capibara supports these as plugins compiled to WebAssembly and run with the `wasmtime` runtime. Plugins can read the memory image, run the concrete interpreter, and add facts. They have no access to the file system or the network, and they run with fuel and memory limits. Capibara doesn't load native plugins, because users would then run untrusted native code on the machines they use for malware analysis.
+Some contributions can't be written as rules, such as a decoder for one malware family's configuration format. Capibara supports these as plugins compiled to WebAssembly and run with the `wasmtime` runtime. Plugins can read the memory image, ask queries in the rule language, run functions of the file in the concrete interpreter, and add facts of predicates that their pack declares, which the pack's rules then match. They have no access to the file system, the network, or the clock, and they run with limits of fuel, memory, facts, queries, and emulated instructions. A plugin that fails adds no facts, and the report lists the failure. Snapshots include the facts of plugins, so that pack tests run without them. Capibara doesn't load native plugins, because users would then run untrusted native code on the machines they use for malware analysis. [community.md](community.md) describes the interface.
 
 ### Verdicts
 
@@ -731,6 +747,14 @@ Engines such as `ascent`, `crepe`, and Souffle in compiled mode turn rules into 
 
 Native plugins would be faster than WebAssembly plugins, but they would run untrusted code with the user's full permissions.
 
+### WebAssembly interpreters
+
+`wasmi`, an interpreter with built-in fuel metering and two published security audits, builds much faster than `wasmtime` and needs fewer dependencies, but runs plugins more slowly. M6 chose `wasmtime`, the runtime of the Bytecode Alliance, with only its runtime and its compiler enabled, so that plugins that emulate code or decode large configurations run fast.
+
+### Pack signatures
+
+minisign is a tool made for signing files, with small keys and a small Rust crate for verification, but authors would need a second kind of key. OpenPGP signatures need keyrings and a large implementation, and Sigstore needs a network service to verify signatures, which analysis machines often can't reach. SSH signatures use the keys that authors already have for Git, and verify offline.
+
 ### Language model in the core
 
 A language model could label functions directly. That would make Capibara depend on a model, make its results nondeterministic, and make them harder to check. Language models can instead use Capibara as a tool.
@@ -753,7 +777,8 @@ A language model could label functions directly. That would make Capibara depend
 - The C++ Sleigh bridge is fuzzed and catches all exceptions.
 - Every analysis step has a budget, so adversarial input can't cause unbounded work.
 - Capibara never runs the sample natively. It only interprets small code regions.
-- Rules can't run code. Plugins run in a WebAssembly sandbox without file system or network access.
+- Rules can't run code. Plugins run in a WebAssembly sandbox without file system or network access, with limits on everything they use.
+- Pack signatures let users check that a pack's rules are the ones its author released, and installation refuses packs with symbolic links or special files.
 
 ### Privacy
 
@@ -931,6 +956,8 @@ Exit criteria:
 - An external script can run Capibara and parse its report by using only the published schema.
 
 ### M6: Community
+
+Status: complete. [community.md](community.md) reports what M6 built, and [rule-authors.md](rule-authors.md) is the guide for rule authors. The exit criterion is met: the guide covers making, testing, signing, and publishing a pack, and a test publishes signed packs in Git repositories, lists them in an index, and installs one by name with signatures required. The default index, github.com/namberino/capibara-index, still has to be created from [examples/index](../examples/index).
 
 Deliverables:
 

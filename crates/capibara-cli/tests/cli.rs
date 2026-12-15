@@ -321,6 +321,22 @@ fn write_pack(directory: &std::path::Path, name: &str, rules: &str) {
 }
 
 #[test]
+fn makes_new_packs() {
+    let scratch = Scratch::new("new-pack");
+    let directory = scratch.0.join("my-pack");
+    let output = capibara(&["pack", "new", directory.to_str().unwrap()]);
+    assert!(output.status.success(), "{output:?}");
+    let output = capibara(&["pack", "lint", directory.to_str().unwrap()]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(stdout(&output).contains("my_pack 0.1.0: 1 rule, 0 warnings."));
+    let output = capibara(&["pack", "test", directory.to_str().unwrap()]);
+    assert!(stdout(&output).contains("my_pack has no tests."));
+    // Not over an existing pack.
+    let output = capibara(&["pack", "new", directory.to_str().unwrap()]);
+    assert!(!output.status.success());
+}
+
+#[test]
 fn pack_lint_reports_redundancy() {
     let scratch = Scratch::new("redundant-pack");
     let theirs = scratch.0.join("theirs");

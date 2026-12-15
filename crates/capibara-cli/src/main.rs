@@ -502,6 +502,16 @@ enum PackCommand {
         #[arg(long)]
         require_signature: bool,
     },
+    /// Make a new pack in a directory, with a manifest, an example rule,
+    /// and a file for tests.
+    New {
+        /// The directory, which must be empty or not exist.
+        directory: PathBuf,
+        /// The pack name: lowercase letters, digits, and underscores.
+        /// Defaults to the directory's name.
+        #[arg(long)]
+        name: Option<String>,
+    },
     /// Move installed packs to the newest versions that their requirements
     /// allow.
     Update {

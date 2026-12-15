@@ -42,6 +42,7 @@ pub(crate) fn run_command(args: &PackArgs) -> Result<()> {
                 );
             }
         }
+        PackCommand::New { directory, name } => new_pack(directory, name.as_deref())?,
         PackCommand::Update { require_signature } => {
             let changed = store.update(Policy {
                 require_signature: *require_signature,
@@ -113,6 +114,83 @@ pub(crate) fn run_command(args: &PackArgs) -> Result<()> {
             com,
         } => import_capa(rules, output, name, version, com.as_deref())?,
     }
+    Ok(())
+}
+
+/// The example rule of a new pack.
+const EXAMPLE_RULE: &str = r#"# An example rule, which matches functions that start a program on
+# Windows. Change it, or replace it with your own.
+
+rule host.process.create {
+  meta {
+    name = "create a process on Windows"
+    scope = function
+    attack = ["T1106"]
+    description = "Calls CreateProcess or a function like it."
+  }
+
+  match(F) :-
+    call_api(S, _, Name),
+    regex(Name, "^CreateProcess(AsUser|WithLogon|WithToken)?[AW]?$"),
+    in_function(S, F).
+}
+"#;
+
+/// The tests file of a new pack.
+const EXAMPLE_TESTS: &str = r#"# Tests run the pack's rules against snapshots of the facts of samples, so
+# that the pack can share tests without sharing the samples. Make a
+# snapshot with:
+#
+#   capibara extract --pack . sample.exe -o tests/snapshots/sample.cfacts
+#
+# and add a test for it:
+#
+# [[test]]
+# snapshot = "snapshots/sample.cfacts"
+# sha256 = "the SHA-256 hash of sample.exe, which the snapshot's header gives"
+# expect = ["NAME.host.process.create"]
+# expect_not = []
+"#;
+
+/// Makes a new pack.
+fn new_pack(directory: &Path, name: Option<&str>) -> Result<()> {
+    let name = match name {
+        Some(name) => name.to_string(),
+        None => directory
+            .file_name()
+            .map(|name| name.to_string_lossy().replace('-', "_"))
+            .unwrap_or_default(),
+    };
+    if !is_pack_name(&name) {
+        bail!(
+            "{name:?} isn't a pack name; use --name with lowercase letters, digits, and underscores"
+        );
+    }
+    if directory.exists()
+        && std::fs::read_dir(directory)
+            .with_context(|| format!("can't read {}", directory.display()))?
+            .next()
+            .is_some()
+    {
+        bail!("{} isn't empty", directory.display());
+    }
+    std::fs::create_dir_all(directory.join("rules"))?;
+    std::fs::create_dir_all(directory.join("tests/snapshots"))?;
+    let manifest = format!(
+        "[pack]\nname = \"{name}\"\nversion = \"0.1.0\"\nschema = \"^1.0\"\nauthors = []\n# The license of the rules, as an SPDX expression, such as \"Apache-2.0\".\n# license = \"\"\ndescription = \"\"\n"
+    );
+    parse_manifest(&manifest, &directory.join("pack.toml"))?;
+    std::fs::write(directory.join("pack.toml"), manifest)?;
+    std::fs::write(directory.join("rules/example.rule"), EXAMPLE_RULE)?;
+    std::fs::write(
+        directory.join("tests/tests.toml"),
+        EXAMPLE_TESTS.replace("NAME", &name),
+    )?;
+    println!(
+        "Made the pack {name} in {}. Check it with capibara pack lint {}.",
+        directory.display(),
+        directory.display()
+    );
     Ok(())
 }
 
