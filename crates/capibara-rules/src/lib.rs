@@ -9,7 +9,7 @@ mod run;
 mod store;
 mod syntax;
 
-pub use capa::{CapaFile, Imported, import_capa};
+pub use capa::{CapaFile, ComKind, ComNames, Imported, import_capa, import_capa_with};
 pub use compile::{
     Compiled, CompiledQuery, CompiledRule, DerivedPredicate, Diagnostic, PackSource, QUERY_FILE,
     Scope, Severity, check_redundancy, compile, compile_query, derived_predicates,

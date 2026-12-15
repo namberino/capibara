@@ -535,6 +535,12 @@ enum PackCommand {
         /// The pack version.
         #[arg(long, default_value = "0.1.0")]
         version: String,
+        /// The COM database of a capa checkout, the directory
+        /// capa/features/com with classes.py and interfaces.py, for rules
+        /// that name COM classes and interfaces that Capibara's own table
+        /// lacks. The files are read as text.
+        #[arg(long, value_name = "DIRECTORY")]
+        com: Option<PathBuf>,
     },
 }
 

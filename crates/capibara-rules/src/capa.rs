@@ -46,6 +46,143 @@ pub struct Imported {
     pub notes: Vec<(PathBuf, String)>,
 }
 
+/// A kind of COM name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ComKind {
+    /// A class, whose GUID is a CLSID.
+    Class,
+    /// An interface, whose GUID is an IID.
+    Interface,
+}
+
+impl ComKind {
+    fn name(self) -> &'static str {
+        match self {
+            ComKind::Class => "class",
+            ComKind::Interface => "interface",
+        }
+    }
+}
+
+/// The GUIDs of the COM classes and interfaces that capa's rules name,
+/// from capa's COM database, which is under the Apache License 2.0.
+const COM_NAMES: &[(ComKind, &str, &str)] = &[
+    (
+        ComKind::Class,
+        "CVidCapClassManager",
+        "860BB310-5D01-11D0-BD3B-00A0C911CE86",
+    ),
+    (
+        ComKind::Class,
+        "CWaveinClassManager",
+        "33D9A762-90C8-11D0-BD43-00A0C911CE86",
+    ),
+    (
+        ComKind::Class,
+        "SystemDeviceEnum",
+        "62BE5D10-60EB-11D0-BD3B-00A0C911CE86",
+    ),
+    (
+        ComKind::Class,
+        "WbemLocator",
+        "4590f811-1d3a-11d0-891f-00aa004b2e24",
+    ),
+    (
+        ComKind::Interface,
+        "ICreateDevEnum",
+        "29840822-5B84-11D0-BD3B-00A0C911CE86",
+    ),
+    (
+        ComKind::Interface,
+        "IWbemLocator",
+        "dc12a687-737f-11cf-884d-00aa004b2e24",
+    ),
+];
+
+/// The GUIDs of COM classes and interfaces, by name, which `com/class`
+/// and `com/interface` features name.
+#[derive(Clone, Debug, Default)]
+pub struct ComNames {
+    names: BTreeMap<(ComKind, String), Vec<String>>,
+}
+
+impl ComNames {
+    /// Returns the COM names that capa's rules use.
+    pub fn builtin() -> ComNames {
+        let mut com = ComNames::default();
+        for (kind, name, guid) in COM_NAMES {
+            com.add(*kind, name, guid);
+        }
+        com
+    }
+
+    /// Adds a GUID for a name. A name can have several.
+    pub fn add(&mut self, kind: ComKind, name: &str, guid: &str) {
+        let guids = self.names.entry((kind, name.to_string())).or_default();
+        if !guids.iter().any(|known| known.eq_ignore_ascii_case(guid)) {
+            guids.push(guid.to_string());
+        }
+    }
+
+    /// Adds the names of a file of capa's COM database, such as
+    /// `capa/features/com/classes.py`, which has a line for each name in
+    /// the form `"Name": ["GUID", ...],`. Returns how many names the file
+    /// has. The file is read as text; nothing in it runs.
+    pub fn add_capa_database(&mut self, kind: ComKind, text: &str) -> usize {
+        let mut count = 0;
+        for line in text.lines() {
+            let Some((name, rest)) = line
+                .trim()
+                .strip_prefix('"')
+                .and_then(|line| line.split_once("\": ["))
+            else {
+                continue;
+            };
+            let guids: Vec<&str> = rest.split('"').filter(|part| is_guid(part)).collect();
+            if guids.is_empty() {
+                continue;
+            }
+            for guid in guids {
+                self.add(kind, name, guid);
+            }
+            count += 1;
+        }
+        count
+    }
+
+    /// Returns the GUIDs of a name.
+    pub fn guids(&self, kind: ComKind, name: &str) -> &[String] {
+        self.names
+            .get(&(kind, name.to_string()))
+            .map_or(&[], Vec::as_slice)
+    }
+}
+
+/// Returns true for a GUID in its usual text form, such as
+/// `4590f811-1d3a-11d0-891f-00aa004b2e24`.
+fn is_guid(text: &str) -> bool {
+    let groups: Vec<&str> = text.split('-').collect();
+    groups.len() == 5
+        && groups.iter().zip([8, 4, 4, 4, 12]).all(|(group, length)| {
+            group.len() == length && group.chars().all(|c| c.is_ascii_hexdigit())
+        })
+}
+
+/// Returns the bytes of a GUID as they are in memory, in hexadecimal: the
+/// first three groups are little-endian numbers.
+fn guid_bytes(guid: &str) -> String {
+    let hex: String = guid
+        .chars()
+        .filter(char::is_ascii_hexdigit)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    let pair = |index: usize| &hex[index * 2..index * 2 + 2];
+    [3, 2, 1, 0, 5, 4, 7, 6, 8, 9, 10, 11, 12, 13, 14, 15]
+        .iter()
+        .map(|&index| pair(index))
+        .collect()
+}
+
 /// How many values a count allows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Bound {
@@ -199,7 +336,7 @@ fn parse_regex(text: &str) -> Option<String> {
 }
 
 /// Parses a feature from its key and value.
-fn parse_feature(key: &str, value: &Yaml) -> Result<Node, String> {
+fn parse_feature(key: &str, value: &Yaml, com: &ComNames) -> Result<Node, String> {
     let text = scalar(value).ok_or_else(|| format!("feature {key} needs a value"))?;
     // capa allows an inline description after " = " in every feature but
     // strings, whose text may contain it.
@@ -261,9 +398,26 @@ fn parse_feature(key: &str, value: &Yaml) -> Result<Node, String> {
             return Ok(Node::Unsupported(format!("{key} is a .NET feature")));
         }
         "com/class" | "com/interface" => {
-            return Ok(Node::Unsupported(format!(
-                "{key} features aren't supported yet"
-            )));
+            let kind = if key == "com/class" {
+                ComKind::Class
+            } else {
+                ComKind::Interface
+            };
+            let name = text.trim();
+            let guids = com.guids(kind, name);
+            if guids.is_empty() {
+                return Ok(Node::Unsupported(format!(
+                    "the COM {} {name} isn't in the table of COM names; pass the COM database of a capa checkout",
+                    kind.name()
+                )));
+            }
+            // As capa does, a GUID appears as text or as its 16 bytes.
+            let mut alternatives = Vec::new();
+            for guid in guids {
+                alternatives.push(Node::Feature(Feature::String(guid.clone())));
+                alternatives.push(Node::Feature(Feature::Bytes(guid_bytes(guid))));
+            }
+            return Ok(Node::Or(alternatives));
         }
         _ => {
             // operand[N].number and operand[N].offset.
@@ -286,14 +440,14 @@ fn parse_feature(key: &str, value: &Yaml) -> Result<Node, String> {
 }
 
 /// Parses the children of a statement, skipping descriptions.
-fn parse_children(value: &Yaml) -> Result<Vec<Node>, String> {
+fn parse_children(value: &Yaml, com: &ComNames) -> Result<Vec<Node>, String> {
     match value {
         Yaml::Array(items) => items
             .iter()
             .filter(|item| !is_description(item))
-            .map(parse_statement)
+            .map(|item| parse_statement(item, com))
             .collect(),
-        Yaml::Hash(_) => Ok(vec![parse_statement(value)?]),
+        Yaml::Hash(_) => Ok(vec![parse_statement(value, com)?]),
         _ => Err("a statement needs a list of children".into()),
     }
 }
@@ -308,7 +462,7 @@ fn is_description(item: &Yaml) -> bool {
 }
 
 /// Parses a statement or a feature.
-fn parse_statement(value: &Yaml) -> Result<Node, String> {
+fn parse_statement(value: &Yaml, com: &ComNames) -> Result<Node, String> {
     let Yaml::Hash(hash) = value else {
         return Err(format!("expected a statement, found {value:?}"));
     };
@@ -325,27 +479,27 @@ fn parse_statement(value: &Yaml) -> Result<Node, String> {
     };
     let (key, value) = (*key, *value);
     match key {
-        "and" => Ok(Node::And(parse_children(value)?)),
-        "or" => Ok(Node::Or(parse_children(value)?)),
+        "and" => Ok(Node::And(parse_children(value, com)?)),
+        "or" => Ok(Node::Or(parse_children(value, com)?)),
         "not" => {
-            let mut children = parse_children(value)?;
+            let mut children = parse_children(value, com)?;
             if children.len() != 1 {
                 return Err("not takes one child".into());
             }
             Ok(Node::Not(Box::new(children.remove(0))))
         }
-        "optional" => Ok(Node::AtLeast(0, parse_children(value)?)),
+        "optional" => Ok(Node::AtLeast(0, parse_children(value, com)?)),
         "basic block" => Ok(Node::Subscope(
             Scope::Block,
-            Box::new(Node::And(parse_children(value)?)),
+            Box::new(Node::And(parse_children(value, com)?)),
         )),
         "instruction" => Ok(Node::Subscope(
             Scope::Instruction,
-            Box::new(Node::And(parse_children(value)?)),
+            Box::new(Node::And(parse_children(value, com)?)),
         )),
         "function" => Ok(Node::Subscope(
             Scope::Function,
-            Box::new(Node::And(parse_children(value)?)),
+            Box::new(Node::And(parse_children(value, com)?)),
         )),
         "call" | "span of calls" | "thread" | "process" => Ok(Node::Unsupported(format!(
             "{key} is a dynamic analysis scope"
@@ -354,7 +508,7 @@ fn parse_statement(value: &Yaml) -> Result<Node, String> {
             if let Some(count) = key.strip_suffix(" or more")
                 && let Ok(count) = count.trim().parse::<u64>()
             {
-                return Ok(Node::AtLeast(count, parse_children(value)?));
+                return Ok(Node::AtLeast(count, parse_children(value, com)?));
             }
             if let Some(inner) = key
                 .strip_prefix("count(")
@@ -371,13 +525,13 @@ fn parse_statement(value: &Yaml) -> Result<Node, String> {
                     })
                     .ok_or_else(|| format!("bad count {key}"))?;
                 return Ok(
-                    match parse_feature(name, &Yaml::String(argument.to_string()))? {
+                    match parse_feature(name, &Yaml::String(argument.to_string()), com)? {
                         Node::Feature(feature) => Node::Count(feature, bound),
                         other => other,
                     },
                 );
             }
-            parse_feature(key, value)
+            parse_feature(key, value, com)
         }
     }
 }
@@ -399,7 +553,7 @@ fn strings(value: &Yaml) -> Vec<String> {
 }
 
 /// Parses a capa rule file.
-fn parse_rule(file: &CapaFile) -> Result<CapaRule, String> {
+fn parse_rule(file: &CapaFile, com: &ComNames) -> Result<CapaRule, String> {
     let documents = YamlLoader::load_from_str(&file.text).map_err(|error| error.to_string())?;
     let document = documents.first().ok_or("the file is empty")?;
     let rule = &document["rule"];
@@ -474,7 +628,7 @@ fn parse_rule(file: &CapaFile) -> Result<CapaRule, String> {
             let children: Vec<Node> = items
                 .iter()
                 .filter(|item| !is_description(item))
-                .map(parse_statement)
+                .map(|item| parse_statement(item, com))
                 .collect::<Result<_, _>>()?;
             if children.len() == 1 {
                 children.into_iter().next().unwrap()
@@ -783,26 +937,12 @@ impl Translator<'_> {
     /// literal that links it to the outer location, such as the function
     /// that holds the instruction. A part with several alternatives becomes
     /// a helper predicate of the inner location.
-    fn linked(&mut self, part: Dnf, inner_scope: Scope, inner: &str, link: String) -> Dnf {
+    fn linked(&mut self, part: Dnf, link: String) -> Dnf {
         if part.is_empty() {
             return Vec::new();
         }
-        let part: Dnf = part
-            .into_iter()
-            .map(|mut conj| {
-                if !conj.binds {
-                    conj.lits.insert(
-                        0,
-                        Lit {
-                            text: domain(inner_scope, inner),
-                            late: false,
-                        },
-                    );
-                    conj.binds = true;
-                }
-                conj
-            })
-            .collect();
+        // The link binds the inner location, so the part needs no literal
+        // of its own that does.
         product(&part, &atom(link, true))
     }
 
@@ -919,7 +1059,7 @@ impl Translator<'_> {
             }
         };
         let body = self.node(child, inner_scope, &inner);
-        self.linked(body, inner_scope, &inner, link)
+        self.linked(body, link)
     }
 
     /// Translates a feature that occurs at instructions, at the instruction
@@ -1127,13 +1267,7 @@ impl Translator<'_> {
                 } else {
                     "in_block"
                 };
-                let instruction = Scope::Instruction;
-                self.linked(
-                    dnf,
-                    instruction,
-                    &site,
-                    format!("{link}({site}, {location})"),
-                )
+                self.linked(dnf, format!("{link}({site}, {location})"))
             }
             Scope::File => unreachable!(),
         }
@@ -1195,7 +1329,7 @@ impl Translator<'_> {
                             atom(format!("call_api({site}, _, _)"), true),
                         ]);
                         let link = format!("in_function({site}, {location})");
-                        self.linked(calls, Scope::Instruction, &site, link)
+                        self.linked(calls, link)
                     }
                     _ => atom(format!("call({site}, {location})"), true),
                 }
@@ -1388,6 +1522,23 @@ impl Translator<'_> {
                 }
             }
             Scope::File => match feature {
+                // A characteristic of the file, such as an embedded PE
+                // file, holds at most once.
+                Feature::Characteristic(_) => {
+                    if bound.allows(1) && !bound.allows(0) {
+                        self.feature(feature, scope, location)
+                    } else if bound.allows(0) && !bound.allows(1) {
+                        self.node(
+                            &Node::Not(Box::new(Node::Feature(feature.clone()))),
+                            scope,
+                            location,
+                        )
+                    } else if bound.allows(0) {
+                        always()
+                    } else {
+                        Vec::new()
+                    }
+                }
                 Feature::String(_)
                 | Feature::Substring(_)
                 | Feature::Regex(_)
@@ -1616,10 +1767,16 @@ fn output_path(path: &Path) -> PathBuf {
 /// that can never match with the facts that Capibara extracts, or whose
 /// translation doesn't compile are skipped, with the reason.
 pub fn import_capa(files: &[CapaFile], pack: &str) -> Imported {
+    import_capa_with(files, pack, &ComNames::builtin())
+}
+
+/// Translates capa rules into a pack, as [`import_capa`] does, with the
+/// GUIDs of COM classes and interfaces from `com`.
+pub fn import_capa_with(files: &[CapaFile], pack: &str, com: &ComNames) -> Imported {
     let mut imported = Imported::default();
     let mut rules = Vec::new();
     for file in files {
-        match parse_rule(file) {
+        match parse_rule(file, com) {
             Ok(rule) => rules.push(rule),
             Err(reason) => imported.skipped.push((file.path.clone(), reason)),
         }

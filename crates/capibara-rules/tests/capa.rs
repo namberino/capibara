@@ -6,7 +6,10 @@ use std::io::BufReader;
 use std::path::PathBuf;
 
 use capibara_facts::{Facts, read_snapshot};
-use capibara_rules::{CapaFile, DEFAULT_BUDGET, PackSource, compile, import_capa, run};
+use capibara_rules::{
+    CapaFile, ComKind, ComNames, DEFAULT_BUDGET, PackSource, compile, import_capa,
+    import_capa_with, run,
+};
 
 fn snapshot(name: &str) -> Facts {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -502,4 +505,89 @@ fn translates_capa_rules_when_available() {
         assert!(!result.outcome.partial, "{name}");
         assert!(!result.matches.is_empty(), "{name}");
     }
+}
+
+#[test]
+fn translates_com_names_into_guids() {
+    let rule = |features: &str| {
+        file(
+            "wmi.yml",
+            &format!(
+                "rule:\n  meta:\n    name: connect to WMI\n    scopes:\n      static: function\n  features:\n{features}"
+            ),
+        )
+    };
+    let imported = import_capa(
+        &[rule(
+            "    - and:\n      - api: ole32.CoCreateInstance\n      - com/class: WbemLocator\n      - com/interface: IWbemLocator\n",
+        )],
+        "capa",
+    );
+    let text = &imported.files[0].1;
+    // A GUID appears as text, or as its bytes with the first three groups
+    // little-endian, as the comments of capa's rule spell out.
+    assert!(
+        text.contains("\"4590f811-1d3a-11d0-891f-00aa004b2e24\""),
+        "{text}"
+    );
+    assert!(
+        text.contains("\"11f890453a1dd011891f00aa004b2e24\""),
+        "{text}"
+    );
+    assert!(
+        text.contains("\"87a612dc7f73cf11884d00aa004b2e24\""),
+        "{text}"
+    );
+    let source = PackSource {
+        name: "capa".into(),
+        files: vec![("wmi.rule".into(), text.clone())],
+    };
+    let (compiled, diagnostics) = compile(&[source]);
+    assert!(compiled.is_some(), "{diagnostics:?}");
+
+    // A name that isn't in the table makes the rule impossible, unless
+    // the table comes from capa's COM database.
+    let unknown = rule("    - com/class: ExampleClass\n");
+    let imported = import_capa(std::slice::from_ref(&unknown), "capa");
+    assert!(imported.files.is_empty());
+    assert!(
+        imported.skipped[0]
+            .1
+            .contains("the COM class ExampleClass isn't in the table"),
+        "{:?}",
+        imported.skipped
+    );
+    let mut com = ComNames::builtin();
+    let count = com.add_capa_database(
+        ComKind::Class,
+        "COM_CLASSES: dict[str, list[str]] = {\n    \"ExampleClass\": [\"00000001-0002-0003-0405-060708090a0b\", \"00000001-0002-0003-0405-060708090a0c\"],\n    \"Broken\": [\"not a guid\"],\n}\n",
+    );
+    assert_eq!(count, 1);
+    let imported = import_capa_with(&[unknown], "capa", &com);
+    let text = &imported.files[0].1;
+    assert!(
+        text.contains("\"01000000020003000405060708090a0b\""),
+        "{text}"
+    );
+    assert!(
+        text.contains("\"01000000020003000405060708090a0c\""),
+        "{text}"
+    );
+}
+
+#[test]
+fn counts_file_characteristics() {
+    let imported = import_capa(
+        &[file(
+            "embedded.yml",
+            "rule:\n  meta:\n    name: contain an embedded PE file\n    scopes:\n      static: file\n  features:\n    - or:\n      - count(characteristic(embedded pe)): 1 or more\n      - count(string(This program cannot be run in DOS mode.)): 2 or more\n",
+        )],
+        "capa",
+    );
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    let text = &imported.files[0].1;
+    assert!(
+        text.contains("match() :-\n    file_characteristic(\"embedded_pe\")."),
+        "{text}"
+    );
 }

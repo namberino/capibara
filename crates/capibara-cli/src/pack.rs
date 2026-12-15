@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use capibara_facts::{read_snapshot, schema};
 use capibara_rules::{
-    CapaFile, Pack, Severity, Store, check_redundancy, compile, is_pack_name, load_pack,
-    load_tests, parse_manifest, run,
+    CapaFile, ComKind, ComNames, Pack, Severity, Store, check_redundancy, compile, is_pack_name,
+    load_pack, load_tests, parse_manifest, run,
 };
 
 use capibara::{RuleSet, gather_packs};
@@ -66,7 +66,8 @@ pub(crate) fn run_command(args: &PackArgs) -> Result<()> {
             output,
             name,
             version,
-        } => import_capa(rules, output, name, version)?,
+            com,
+        } => import_capa(rules, output, name, version, com.as_deref())?,
     }
     Ok(())
 }
@@ -256,7 +257,13 @@ fn capa_files(root: &Path, directory: &Path, files: &mut Vec<CapaFile>) -> Resul
     Ok(())
 }
 
-fn import_capa(rules: &Path, output: &Path, name: &str, version: &str) -> Result<()> {
+fn import_capa(
+    rules: &Path,
+    output: &Path,
+    name: &str,
+    version: &str,
+    com: Option<&Path>,
+) -> Result<()> {
     if !is_pack_name(name) {
         bail!("{name} isn't a pack name; use lowercase letters, digits, and underscores");
     }
@@ -284,7 +291,21 @@ fn import_capa(rules: &Path, output: &Path, name: &str, version: &str) -> Result
     if files.is_empty() {
         bail!("{} has no .yml files", rules.display());
     }
-    let imported = capibara_rules::import_capa(&files, name);
+    let mut names = ComNames::builtin();
+    if let Some(directory) = com {
+        for (kind, file) in [
+            (ComKind::Class, "classes.py"),
+            (ComKind::Interface, "interfaces.py"),
+        ] {
+            let path = directory.join(file);
+            let text = std::fs::read_to_string(&path)
+                .with_context(|| format!("can't read {}", path.display()))?;
+            if names.add_capa_database(kind, &text) == 0 {
+                bail!("{} has no COM names", path.display());
+            }
+        }
+    }
+    let imported = capibara_rules::import_capa_with(&files, name, &names);
     let rules_directory = output.join("rules");
     for (path, text) in &imported.files {
         let path = rules_directory.join(path);
