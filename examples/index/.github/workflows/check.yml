@@ -1,0 +1,49 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the index and the packs that change
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Find the newest Capibara
+        id: capibara
+        run: echo "commit=$(git ls-remote https://github.com/namberino/capibara HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore Capibara
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/capibara
+          key: capibara-${{ steps.capibara.outputs.commit }}
+      - name: Install Capibara
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo install --locked --git https://github.com/namberino/capibara --rev ${{ steps.capibara.outputs.commit }} capibara-cli
+      - name: Check the index
+        run: capibara index check .
+      - name: Install, lint, and test the packs that change
+        if: github.event_name == 'pull_request'
+        run: |
+          home="$RUNNER_TEMP/capibara"
+          mkdir -p "$home"
+          printf 'index = "file://%s"\n' "$PWD" > "$home/config.toml"
+          capibara index update --home "$home"
+          for file in $(git diff --name-only --diff-filter=AM "origin/${{ github.base_ref }}" -- packs/); do
+            name=$(basename "$file" .toml)
+            echo "Checking $name"
+            capibara pack add --home "$home" "$name"
+            capibara pack lint --home "$home" "$home/packs/$name"
+            capibara pack test --home "$home" "$home/packs/$name"
+          done

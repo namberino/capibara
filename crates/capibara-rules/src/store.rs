@@ -1,10 +1,21 @@
 //! Installed packs and the lock file.
 //!
 //! Packs are installed into a directory of packs, by name, and a lock file
-//! records the exact version, source, and Git commit of each one, so that
-//! results can be reproduced. Packs come from Git repositories, whose tags
-//! name versions, or from local directories. Installation runs the `git`
-//! command; analysis never touches the network.
+//! records the exact version, source, Git commit, digest, and signer of
+//! each one, so that results can be reproduced and changes noticed. Packs
+//! come from Git repositories, whose tags name versions, from local
+//! directories, or by name from the shared index. Installation runs the
+//! `git` command; analysis never touches the network.
+//!
+//! The store's directory holds:
+//!
+//! ```text
+//! config.toml     the index to use, and whether packs must be signed
+//! trusted-keys    the keys trusted to sign packs
+//! packs.lock      the installed packs
+//! packs/          the installed packs, by name
+//! index/          a copy of the index
+//! ```
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -14,7 +25,9 @@ use semver::{Version, VersionReq};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::pack::{Pack, PackError, load_pack};
+use crate::index::{DEFAULT_INDEX, Index, IndexEntry};
+use crate::pack::{Pack, PackError, is_pack_name, load_pack};
+use crate::signing::{self, Signer, SigningError, TrustedKeys};
 
 /// An error from installing or finding packs.
 #[derive(Debug, Error)]
@@ -22,6 +35,9 @@ pub enum StoreError {
     /// A pack is invalid.
     #[error(transparent)]
     Pack(#[from] PackError),
+    /// A signature or a digest is invalid.
+    #[error(transparent)]
+    Signing(#[from] SigningError),
     /// A file operation failed.
     #[error("{path}: {source}")]
     Io {
@@ -65,6 +81,84 @@ pub struct LockEntry {
     pub requirement: String,
     /// The Git commit, for packs from Git.
     pub commit: Option<String>,
+    /// The digest of the installed files, as `sha256:` and hexadecimal.
+    pub digest: Option<String>,
+    /// The key that signed the pack, in OpenSSH's format, for signed
+    /// packs.
+    pub signer: Option<String>,
+}
+
+/// What a pack's signature says about it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SignatureStatus {
+    /// The pack has no signature.
+    Unsigned,
+    /// A key that the user trusts signed the pack: a key of the trusted
+    /// keys, a key that the index lists for the pack, or the key that
+    /// signed the installed version. Holds the key's fingerprint.
+    Trusted(String),
+    /// A key that the user doesn't trust signed the pack. Holds the key's
+    /// fingerprint.
+    Untrusted(String),
+}
+
+/// A pack that `add` or `update` installed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Installed {
+    /// The lock entry.
+    pub entry: LockEntry,
+    /// What its signature says.
+    pub signature: SignatureStatus,
+}
+
+/// How installation treats signatures.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Policy {
+    /// Refuse packs that a trusted key didn't sign. The configuration can
+    /// also ask for this.
+    pub require_signature: bool,
+}
+
+/// The configuration of a store, from `config.toml`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    /// The URL of the index's Git repository.
+    #[serde(default = "default_index")]
+    pub index: String,
+    /// Refuse packs that a trusted key didn't sign.
+    #[serde(default)]
+    pub require_signatures: bool,
+}
+
+fn default_index() -> String {
+    DEFAULT_INDEX.to_string()
+}
+
+impl Default for Config {
+    fn default() -> Config {
+        Config {
+            index: default_index(),
+            require_signatures: false,
+        }
+    }
+}
+
+/// What `verify_installed` found for an installed pack.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Verified {
+    /// The lock entry.
+    pub entry: LockEntry,
+    /// What its signature says, or what is wrong with the pack.
+    pub result: Result<SignatureStatus, String>,
+}
+
+/// The state of one installation: what is trusted, and the index if it
+/// was needed.
+struct Session {
+    trusted: TrustedKeys,
+    require_signature: bool,
+    index: Option<Index>,
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -111,6 +205,83 @@ impl Store {
         self.root.join("packs.lock")
     }
 
+    /// Returns the path of the file of trusted keys.
+    pub fn trusted_keys_path(&self) -> PathBuf {
+        self.root.join("trusted-keys")
+    }
+
+    /// Returns the keys trusted to sign packs.
+    pub fn trusted_keys(&self) -> Result<TrustedKeys, StoreError> {
+        Ok(TrustedKeys::load(&self.trusted_keys_path())?)
+    }
+
+    /// Returns the configuration, from `config.toml`, or the defaults.
+    pub fn config(&self) -> Result<Config, StoreError> {
+        let path = self.root.join("config.toml");
+        match std::fs::read_to_string(&path) {
+            Ok(text) => toml::from_str(&text)
+                .map_err(|error| StoreError::Other(format!("{}: {error}", path.display()))),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
+            Err(error) => Err(io(&path)(error)),
+        }
+    }
+
+    /// Returns the directory of the copy of the index.
+    pub fn index_dir(&self) -> PathBuf {
+        self.root.join("index")
+    }
+
+    /// Returns the copy of the index, without the entries that are
+    /// invalid.
+    pub fn index(&self) -> Result<Index, StoreError> {
+        let directory = self.index_dir();
+        if !directory.join("index.toml").exists() {
+            return Err(StoreError::Other(
+                "there is no copy of the index; get one with capibara index update".into(),
+            ));
+        }
+        Index::load(&directory)
+            .map(|(index, _)| index)
+            .map_err(StoreError::Other)
+    }
+
+    /// Replaces the copy of the index with the newest version of the
+    /// index that the configuration names. Returns the index and the
+    /// problems of its invalid entries.
+    pub fn update_index(&self) -> Result<(Index, Vec<String>), StoreError> {
+        let url = self.config()?.index;
+        std::fs::create_dir_all(&self.root).map_err(io(&self.root))?;
+        let staging = self
+            .root
+            .join(format!(".index-staging-{}", std::process::id()));
+        if staging.exists() {
+            std::fs::remove_dir_all(&staging).map_err(io(&staging))?;
+        }
+        let result = (|| {
+            git(&[
+                "clone",
+                "--quiet",
+                "--depth",
+                "1",
+                &url,
+                &staging.display().to_string(),
+            ])?;
+            let dot_git = staging.join(".git");
+            std::fs::remove_dir_all(&dot_git).map_err(io(&dot_git))?;
+            let loaded = Index::load(&staging).map_err(StoreError::Other)?;
+            let target = self.index_dir();
+            if target.exists() {
+                std::fs::remove_dir_all(&target).map_err(io(&target))?;
+            }
+            std::fs::rename(&staging, &target).map_err(io(&target))?;
+            Ok(loaded)
+        })();
+        if staging.exists() {
+            let _ = std::fs::remove_dir_all(&staging);
+        }
+        result
+    }
+
     /// Returns the lock entries, by name.
     pub fn lock(&self) -> Result<BTreeMap<String, LockEntry>, StoreError> {
         let path = self.lock_path();
@@ -149,22 +320,53 @@ impl Store {
     }
 
     /// Installs a pack and the packs it depends on. `source` is a local
-    /// directory, or a Git URL with an optional `@` and a version or
-    /// version requirement, such as `https://example.com/core.git@^1.0`.
-    /// Returns the entries that changed.
-    pub fn add(&self, source: &str) -> Result<Vec<LockEntry>, StoreError> {
+    /// directory, a pack name in the index with an optional `@` and a
+    /// version or requirement, such as `core@^1.0`, or a Git URL with the
+    /// same, such as `https://example.com/core.git@^1.0`. Checks the
+    /// signature of each pack, and refuses a pack whose signature is
+    /// invalid, a pack whose key changed to one that the user doesn't
+    /// trust, and with `require_signature`, a pack that a trusted key
+    /// didn't sign. Returns the packs that changed.
+    pub fn add(&self, source: &str, policy: Policy) -> Result<Vec<Installed>, StoreError> {
+        let mut session = self.session(policy)?;
         let mut lock = self.lock()?;
         let mut changed = Vec::new();
-        self.add_one(source, &mut lock, &mut changed, 0)?;
+        self.add_one(source, &mut lock, &mut changed, &mut session, 0)?;
         self.write_lock(&lock)?;
         Ok(changed)
+    }
+
+    fn session(&self, policy: Policy) -> Result<Session, StoreError> {
+        Ok(Session {
+            trusted: self.trusted_keys()?,
+            require_signature: policy.require_signature || self.config()?.require_signatures,
+            index: None,
+        })
+    }
+
+    /// Finds a pack in the copy of the index.
+    fn index_entry(&self, session: &mut Session, name: &str) -> Result<IndexEntry, StoreError> {
+        if session.index.is_none() {
+            session.index = Some(self.index()?);
+        }
+        session
+            .index
+            .as_ref()
+            .and_then(|index| index.entries.get(name))
+            .cloned()
+            .ok_or_else(|| {
+                StoreError::Other(format!(
+                    "the index has no pack named {name}; search it with capibara index search, or get a newer copy with capibara index update"
+                ))
+            })
     }
 
     fn add_one(
         &self,
         source: &str,
         lock: &mut BTreeMap<String, LockEntry>,
-        changed: &mut Vec<LockEntry>,
+        changed: &mut Vec<Installed>,
+        session: &mut Session,
         depth: usize,
     ) -> Result<String, StoreError> {
         if depth > 16 {
@@ -178,7 +380,10 @@ impl Store {
             std::fs::remove_dir_all(&staging).map_err(io(&staging))?;
         }
         let local = Path::new(source);
-        let entry = if local.is_dir() {
+        // A name from the index, whose entry also lists the keys that sign
+        // the pack.
+        let mut from_index: Option<IndexEntry> = None;
+        let mut entry = if local.is_dir() {
             copy_tree(local, &staging)?;
             let pack = load_pack(&staging)?;
             let absolute = std::fs::canonicalize(local).map_err(io(local))?;
@@ -189,9 +394,16 @@ impl Store {
                 git: false,
                 requirement: "*".into(),
                 commit: None,
+                digest: None,
+                signer: None,
             }
         } else {
-            let (url, requirement) = split_source(source)?;
+            let (mut url, requirement) = split_source(source)?;
+            if is_pack_name(&url) {
+                let found = self.index_entry(session, &url)?;
+                url = found.git.clone();
+                from_index = Some(found);
+            }
             let tag = choose_tag(&url, &requirement)?;
             git(&[
                 "-c",
@@ -215,6 +427,14 @@ impl Store {
                     tag.0, pack.manifest.version, pack.manifest.name
                 )));
             }
+            if let Some(found) = &from_index
+                && found.name != pack.manifest.name
+            {
+                return Err(StoreError::Other(format!(
+                    "the index says that {url} holds {}, but it holds {}",
+                    found.name, pack.manifest.name
+                )));
+            }
             LockEntry {
                 name: pack.manifest.name.clone(),
                 version: pack.manifest.version.to_string(),
@@ -222,17 +442,40 @@ impl Store {
                 git: true,
                 requirement: requirement.to_string(),
                 commit: Some(commit.trim().to_string()),
+                digest: None,
+                signer: None,
             }
         };
         let pack = load_pack(&staging)?;
-        let target = self.packs().join(&entry.name);
+        let name = entry.name.clone();
+        let digest = signing::digest(&staging)?;
+        let signer = signing::verify(&staging)
+            .map_err(|error| StoreError::Other(format!("{name} {}: {error}", entry.version)))?;
+        let index_keys = from_index
+            .as_ref()
+            .map(IndexEntry::public_keys)
+            .unwrap_or_default();
+        let signature = self.judge(
+            &name,
+            &entry.version,
+            signer.as_ref(),
+            lock.get(&name),
+            &index_keys,
+            session,
+        )?;
+        entry.digest = Some(digest.hash);
+        entry.signer = signer.as_ref().map(Signer::openssh);
+
+        let target = self.packs().join(&name);
         if target.exists() {
             std::fs::remove_dir_all(&target).map_err(io(&target))?;
         }
         std::fs::rename(&staging, &target).map_err(io(&target))?;
-        let name = entry.name.clone();
         if lock.get(&name) != Some(&entry) {
-            changed.push(entry.clone());
+            changed.push(Installed {
+                entry: entry.clone(),
+                signature,
+            });
         }
         lock.insert(name.clone(), entry);
 
@@ -249,13 +492,14 @@ impl Store {
             let source = match (&dependency.git, &dependency.path) {
                 (Some(url), _) => format!("{url}@{requirement}"),
                 (None, Some(path)) if local.is_dir() => local.join(path).display().to_string(),
-                _ => {
+                (None, Some(_)) => {
                     return Err(StoreError::Other(format!(
                         "{name} depends on {dependency_name} by path, which only works for packs installed from a directory"
                     )));
                 }
+                (None, None) => format!("{dependency_name}@{requirement}"),
             };
-            let installed = self.add_one(&source, lock, changed, depth + 1)?;
+            let installed = self.add_one(&source, lock, changed, session, depth + 1)?;
             if installed != *dependency_name {
                 return Err(StoreError::Other(format!(
                     "{name} depends on {dependency_name}, but its source holds {installed}"
@@ -265,19 +509,107 @@ impl Store {
         Ok(name)
     }
 
+    /// Decides whether to accept a pack by its signature.
+    fn judge(
+        &self,
+        name: &str,
+        version: &str,
+        signer: Option<&Signer>,
+        installed: Option<&LockEntry>,
+        index_keys: &[ssh_key::PublicKey],
+        session: &Session,
+    ) -> Result<SignatureStatus, StoreError> {
+        let previous = installed.and_then(|entry| entry.signer.as_deref());
+        let status = match signer {
+            None => SignatureStatus::Unsigned,
+            Some(signer) => {
+                let trusted = session.trusted.trusts(name, &signer.key)
+                    || index_keys
+                        .iter()
+                        .any(|key| key.key_data() == signer.key.key_data())
+                    || previous == Some(signer.openssh().as_str());
+                if trusted {
+                    SignatureStatus::Trusted(signer.fingerprint())
+                } else {
+                    SignatureStatus::Untrusted(signer.fingerprint())
+                }
+            }
+        };
+        let described = match &status {
+            SignatureStatus::Unsigned => "isn't signed".to_string(),
+            SignatureStatus::Trusted(fingerprint) => format!("is signed by {fingerprint}"),
+            SignatureStatus::Untrusted(fingerprint) => {
+                format!("is signed by {fingerprint}, which you don't trust")
+            }
+        };
+        // A pack whose installed version was signed must stay signed by
+        // that key, or by one that the user trusts, so that someone who
+        // takes over its repository can't replace its rules unnoticed.
+        if let Some(previous) = previous
+            && !matches!(status, SignatureStatus::Trusted(_))
+        {
+            let previous = signing::parse_public_key(previous)
+                .map(|key| key.fingerprint(ssh_key::HashAlg::Sha256).to_string())
+                .unwrap_or_else(|_| previous.to_string());
+            return Err(StoreError::Other(format!(
+                "{name} {version} {described}, but the installed version was signed by {previous}; if its author changed keys, trust the new key with capibara pack trust {name} KEY"
+            )));
+        }
+        if session.require_signature && !matches!(status, SignatureStatus::Trusted(_)) {
+            return Err(StoreError::Other(format!(
+                "{name} {version} {described}, and signatures are required; trust its key with capibara pack trust {name} KEY"
+            )));
+        }
+        Ok(status)
+    }
+
     /// Moves Git packs to the newest versions that their requirements
-    /// allow. Returns the entries that changed.
-    pub fn update(&self) -> Result<Vec<LockEntry>, StoreError> {
+    /// allow. Returns the packs that changed.
+    pub fn update(&self, policy: Policy) -> Result<Vec<Installed>, StoreError> {
         let lock = self.lock()?;
         let mut changed = Vec::new();
         for entry in lock.values().filter(|entry| entry.git) {
             let requirement = VersionReq::parse(&entry.requirement).unwrap_or(VersionReq::STAR);
             let (_, version) = choose_tag(&entry.source, &requirement)?;
             if version.to_string() != entry.version {
-                changed.extend(self.add(&format!("{}@{}", entry.source, entry.requirement))?);
+                changed
+                    .extend(self.add(&format!("{}@{}", entry.source, entry.requirement), policy)?);
             }
         }
         Ok(changed)
+    }
+
+    /// Checks the installed packs: that their files are the ones that
+    /// were installed, and that their signatures match them.
+    pub fn verify_installed(&self) -> Result<Vec<Verified>, StoreError> {
+        let trusted = self.trusted_keys()?;
+        let mut found = Vec::new();
+        for entry in self.lock()?.into_values() {
+            let directory = self.packs().join(&entry.name);
+            let result = (|| {
+                let digest = signing::digest(&directory).map_err(|error| error.to_string())?;
+                if entry
+                    .digest
+                    .as_ref()
+                    .is_some_and(|known| *known != digest.hash)
+                {
+                    return Err("its files changed after it was installed".to_string());
+                }
+                let signer = signing::verify(&directory).map_err(|error| error.to_string())?;
+                Ok(match signer {
+                    None => SignatureStatus::Unsigned,
+                    Some(signer)
+                        if trusted.trusts(&entry.name, &signer.key)
+                            || entry.signer.as_deref() == Some(signer.openssh().as_str()) =>
+                    {
+                        SignatureStatus::Trusted(signer.fingerprint())
+                    }
+                    Some(signer) => SignatureStatus::Untrusted(signer.fingerprint()),
+                })
+            })();
+            found.push(Verified { entry, result });
+        }
+        Ok(found)
     }
 
     /// Finds the packs that a pack depends on: from paths next to it, or
@@ -387,7 +719,8 @@ fn git(arguments: &[&str]) -> Result<String, StoreError> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// Copies a directory, without `.git` directories.
+/// Copies a directory, without `.git` directories. Fails on symbolic
+/// links and special files, which a pack can't contain.
 fn copy_tree(from: &Path, to: &Path) -> Result<(), StoreError> {
     std::fs::create_dir_all(to).map_err(io(to))?;
     for entry in std::fs::read_dir(from).map_err(io(from))? {
@@ -397,10 +730,16 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), StoreError> {
         if entry.file_name() == ".git" {
             continue;
         }
-        if path.is_dir() {
+        let kind = entry.file_type().map_err(io(&path))?;
+        if kind.is_dir() {
             copy_tree(&path, &target)?;
-        } else {
+        } else if kind.is_file() {
             std::fs::copy(&path, &target).map_err(io(&path))?;
+        } else {
+            return Err(StoreError::Other(format!(
+                "{}: a pack can't contain symbolic links or special files",
+                path.display()
+            )));
         }
     }
     Ok(())

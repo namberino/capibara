@@ -60,8 +60,16 @@ enum Command {
     /// functions in other files that link the library, without symbols.
     Signatures(SignaturesArgs),
 
-    /// Install, update, list, check, and test rule packs.
+    /// Install, update, list, check, test, and sign rule packs.
     Pack(PackArgs),
+
+    /// Search the shared index of rule packs.
+    ///
+    /// The index is a Git repository with a file for each pack, which says
+    /// where the pack is and which keys sign it. index update gets a copy,
+    /// index search searches it, and pack add NAME installs a pack from it.
+    /// config.toml in the store's directory can name another index.
+    Index(IndexArgs),
 
     /// List or clear the fact cache.
     ///
@@ -480,18 +488,71 @@ struct PackArgs {
 enum PackCommand {
     /// Install a pack and the packs it depends on.
     ///
-    /// SOURCE is a local directory, or a Git URL with an optional @ and a
-    /// version or requirement, such as https://example.com/core.git@^1.0.
-    /// Git tags name versions.
+    /// SOURCE is a local directory, the name of a pack in the index, or a
+    /// Git URL, with an optional @ and a version or requirement, such as
+    /// core@^1.0 or https://example.com/core.git@^1.0. Git tags name
+    /// versions. Signed packs are checked: a signature that doesn't match
+    /// the files, or a key that changed to one that you don't trust, stops
+    /// the installation.
     Add {
         /// Where the pack comes from.
         source: String,
+        /// Refuse packs that a key you trust didn't sign. config.toml can
+        /// ask for this with require_signatures = true.
+        #[arg(long)]
+        require_signature: bool,
     },
     /// Move installed packs to the newest versions that their requirements
     /// allow.
-    Update,
+    Update {
+        /// Refuse packs that a key you trust didn't sign.
+        #[arg(long)]
+        require_signature: bool,
+    },
     /// List the installed packs.
     List,
+    /// Sign a pack with an SSH key.
+    ///
+    /// Signs the digest of the pack's files with ssh-keygen -Y sign, and
+    /// writes the signature to pack.sig. Sign after the last change to the
+    /// pack, before tagging the release. The key must be an Ed25519 key.
+    Sign {
+        /// The pack's directory.
+        #[arg(default_value = ".")]
+        directory: PathBuf,
+        /// The private key, or the public key of a key that ssh-agent
+        /// holds.
+        #[arg(long, value_name = "FILE")]
+        key: PathBuf,
+    },
+    /// Check the signature of a pack, or of every installed pack.
+    ///
+    /// With a directory, checks that its signature matches its files and
+    /// says who signed it. Without one, also checks that the files of the
+    /// installed packs are the ones that were installed.
+    Verify {
+        /// The pack's directory.
+        directory: Option<PathBuf>,
+    },
+    /// Trust a key to sign a pack, or list the trusted keys.
+    ///
+    /// PACK is a pack name, or * for every pack. KEY is a public key in
+    /// OpenSSH's format, such as a line of a .pub file, or a file of such
+    /// lines, such as the keys that https://github.com/NAME.keys lists.
+    Trust {
+        /// The pack that the key may sign, or * for every pack.
+        pack: Option<String>,
+        /// The key, or a file of keys.
+        key: Option<String>,
+    },
+    /// Stop trusting the keys of a pack, or one of them by fingerprint.
+    Distrust {
+        /// The pack, or *.
+        pack: String,
+        /// The fingerprint of the key, such as SHA256:..., as pack verify
+        /// shows it.
+        fingerprint: Option<String>,
+    },
     /// Check the rules of a pack.
     ///
     /// Reports errors, and warnings for rules that may not do what their
@@ -541,6 +602,37 @@ enum PackCommand {
         /// lacks. The files are read as text.
         #[arg(long, value_name = "DIRECTORY")]
         com: Option<PathBuf>,
+    },
+}
+
+/// Options for the index commands.
+#[derive(clap::Args)]
+struct IndexArgs {
+    /// The directory of installed packs, which holds the copy of the
+    /// index. Defaults to CAPIBARA_HOME or ~/.local/share/capibara.
+    #[arg(long, value_name = "DIRECTORY", global = true)]
+    home: Option<PathBuf>,
+
+    #[command(subcommand)]
+    command: IndexCommand,
+}
+
+#[derive(Subcommand)]
+enum IndexCommand {
+    /// Get the newest copy of the index.
+    Update,
+    /// List the packs of the index whose name, description, or tags
+    /// contain every word.
+    Search {
+        /// The words. Without any, lists every pack.
+        words: Vec<String>,
+    },
+    /// Check a checkout of an index repository, as its maintainers and
+    /// its continuous integration do before they accept a change.
+    Check {
+        /// The checkout.
+        #[arg(default_value = ".")]
+        directory: PathBuf,
     },
 }
 
@@ -640,6 +732,7 @@ fn main() -> ExitCode {
         Command::Extract(args) => analyze::extract_command(&args),
         Command::Signatures(args) => analyze::signatures_command(&args),
         Command::Pack(args) => pack::run_command(&args),
+        Command::Index(args) => pack::index_command(&args),
         Command::Cache(args) => cache::run_command(&args),
         Command::Schema(args) => schema_command(&args),
         #[cfg(feature = "mcp")]

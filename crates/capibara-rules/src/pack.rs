@@ -41,7 +41,8 @@ pub enum PackError {
     },
 }
 
-/// Where a dependency comes from.
+/// Where a dependency comes from: a Git repository, a local directory, or
+/// with neither, the shared index, by the dependency's name.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Dependency {
@@ -111,10 +112,13 @@ pub fn parse_manifest(text: &str, path: &Path) -> Result<Manifest, PackError> {
         )));
     }
     for (name, dependency) in &file.dependencies {
-        if dependency.git.is_some() == dependency.path.is_some() {
+        if dependency.git.is_some() && dependency.path.is_some() {
             return Err(invalid(format!(
-                "dependency {name} needs either git or path"
+                "dependency {name} can't have both git and path"
             )));
+        }
+        if !is_pack_name(name) {
+            return Err(invalid(format!("dependency {name:?} isn't a pack name")));
         }
     }
     Ok(Manifest {
@@ -285,13 +289,16 @@ license = "Apache-2.0"
 [dependencies]
 core = { git = "https://example.com/core.git", version = "^1.0" }
 local = { path = "../local" }
+shared = { version = "^2.1" }
 "#;
         let manifest = parse_manifest(text, Path::new("pack.toml")).unwrap();
         assert_eq!(manifest.name, "example_net");
         assert_eq!(manifest.version, Version::new(1, 2, 0));
         assert!(manifest.schema.matches(&Version::new(0, 1, 3)));
         assert!(!manifest.schema.matches(&Version::new(0, 2, 0)));
-        assert_eq!(manifest.dependencies.len(), 2);
+        assert_eq!(manifest.dependencies.len(), 3);
+        // A dependency without git or path comes from the index.
+        assert_eq!(manifest.dependencies["shared"].git, None);
     }
 
     #[test]
@@ -307,8 +314,8 @@ local = { path = "../local" }
             ),
             ("[pack]\nname = \"a\"\nversion = \"1.0.0\"\n", "schema"),
             (
-                "[pack]\nname = \"a\"\nversion = \"1.0.0\"\nschema = \"^0.1\"\n[dependencies]\nb = { version = \"1\" }\n",
-                "either git or path",
+                "[pack]\nname = \"a\"\nversion = \"1.0.0\"\nschema = \"^0.1\"\n[dependencies]\nb = { git = \"https://example.com/b.git\", path = \"../b\" }\n",
+                "both git and path",
             ),
             (
                 "[pack]\nname = \"a\"\nversion = \"1.0.0\"\nschema = \"^0.1\"\ncolor = \"red\"\n",

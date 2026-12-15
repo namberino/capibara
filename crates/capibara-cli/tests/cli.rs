@@ -382,6 +382,103 @@ fn pack_lint_reports_redundancy() {
 }
 
 #[test]
+fn signs_verifies_and_trusts_packs() {
+    let scratch = Scratch::new("signing");
+    let key = scratch.0.join("key");
+    let Ok(made) = Command::new("ssh-keygen")
+        .args(["-q", "-t", "ed25519", "-N", "", "-C", "author", "-f"])
+        .arg(&key)
+        .output()
+    else {
+        eprintln!("ssh-keygen isn't installed; skipping");
+        return;
+    };
+    assert!(made.status.success());
+    let pack = scratch.0.join("pack");
+    let home = scratch.0.join("home");
+    write_pack(
+        &pack,
+        "signed",
+        "rule send {\n  meta { name = \"send data\" scope = function }\n  match(F) :- call_api(S, _, \"send\"), in_function(S, F).\n}\n",
+    );
+    let run = |args: &[&str]| {
+        let mut all = vec!["pack"];
+        all.extend(args);
+        all.extend(["--home", home.to_str().unwrap()]);
+        capibara(&all)
+    };
+    let pack_path = pack.to_str().unwrap();
+    let output = run(&["verify", pack_path]);
+    assert!(stdout(&output).contains("signed 0.1.0 isn't signed."));
+    let output = run(&["sign", pack_path, "--key", key.to_str().unwrap()]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(stdout(&output).starts_with("Signed signed 0.1.0 with SHA256:"));
+    let output = run(&["verify", pack_path]);
+    assert!(
+        stdout(&output).contains("which you don't trust."),
+        "{}",
+        stdout(&output)
+    );
+
+    // Required signatures need a trusted key.
+    let output = run(&["add", "--require-signature", pack_path]);
+    assert!(!output.status.success());
+    let public = key.with_extension("pub");
+    let output = run(&["trust", "signed", public.to_str().unwrap()]);
+    assert!(stdout(&output).starts_with("Trusted SHA256:"), "{output:?}");
+    let output = run(&["add", "--require-signature", pack_path]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(stdout(&output).contains(", signed by SHA256:"));
+    let output = run(&["verify"]);
+    assert!(output.status.success());
+    assert!(stdout(&output).starts_with("ok   signed 0.1.0, signed by SHA256:"));
+
+    // A change after signing breaks the signature.
+    std::fs::write(pack.join("rules/extra.rule"), "# extra\n").unwrap();
+    let output = run(&["verify", pack_path]);
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("doesn't match the files of the pack"),
+        "{output:?}"
+    );
+    let output = run(&["distrust", "signed"]);
+    assert!(stdout(&output).contains("Removed 1 key."));
+}
+
+#[test]
+fn checks_index_checkouts() {
+    let scratch = Scratch::new("index-check");
+    std::fs::create_dir_all(scratch.0.join("packs")).unwrap();
+    std::fs::write(scratch.0.join("index.toml"), "[index]\nformat = 1\n").unwrap();
+    std::fs::write(
+        scratch.0.join("packs/net.toml"),
+        "name = \"net\"\ndescription = \"Network capabilities.\"\ngit = \"https://example.com/net.git\"\n",
+    )
+    .unwrap();
+    let directory = scratch.0.to_str().unwrap();
+    let output = capibara(&["index", "check", directory]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(stdout(&output).contains("The index is valid and has 1 pack."));
+    std::fs::write(
+        scratch.0.join("packs/disk.toml"),
+        "name = \"disk\"\ndescription = \"Disk.\"\ngit = \"https://example.com/disk.git\"\ncolor = \"red\"\n",
+    )
+    .unwrap();
+    let output = capibara(&["index", "check", directory]);
+    assert!(!output.status.success());
+    assert!(
+        stdout(&output).contains("unknown field `color`"),
+        "{output:?}"
+    );
+    std::fs::write(scratch.0.join("index.toml"), "[index]\nformat = 2\n").unwrap();
+    let output = capibara(&["index", "check", directory]);
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("update Capibara"),
+        "{output:?}"
+    );
+}
+
+#[test]
 fn installs_packs_and_uses_them() {
     capibara_testdata::require!();
     let home = Scratch::new("install-home");

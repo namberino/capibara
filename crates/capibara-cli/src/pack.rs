@@ -6,36 +6,56 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use capibara_facts::{read_snapshot, schema};
 use capibara_rules::{
-    CapaFile, ComKind, ComNames, Pack, Severity, Store, check_redundancy, compile, is_pack_name,
-    load_pack, load_tests, parse_manifest, run,
+    CapaFile, ComKind, ComNames, Index, Pack, Policy, SIGNATURE_FILE, Severity, SignatureStatus,
+    Store, check_redundancy, compile, fingerprint, is_pack_name, load_pack, load_tests,
+    parse_manifest, parse_public_key, run,
 };
 
 use capibara::{RuleSet, gather_packs};
 
-use crate::{PackArgs, PackCommand};
+use crate::{IndexArgs, IndexCommand, PackArgs, PackCommand};
 
 pub(crate) fn run_command(args: &PackArgs) -> Result<()> {
     let store = Store::open(args.home.clone().unwrap_or_else(Store::default_root));
     match &args.command {
-        PackCommand::Add { source } => {
-            let changed = store.add(source)?;
+        PackCommand::Add {
+            source,
+            require_signature,
+        } => {
+            let changed = store.add(
+                source,
+                Policy {
+                    require_signature: *require_signature,
+                },
+            )?;
             if changed.is_empty() {
                 println!("Nothing changed.");
             }
-            for entry in changed {
+            for installed in changed {
+                let entry = &installed.entry;
                 println!(
-                    "Installed {} {} from {}.",
-                    entry.name, entry.version, entry.source
+                    "Installed {} {} from {}{}",
+                    entry.name,
+                    entry.version,
+                    entry.source,
+                    describe_signature(&entry.name, &installed.signature)
                 );
             }
         }
-        PackCommand::Update => {
-            let changed = store.update()?;
+        PackCommand::Update { require_signature } => {
+            let changed = store.update(Policy {
+                require_signature: *require_signature,
+            })?;
             if changed.is_empty() {
                 println!("Every pack is at the newest version that its requirement allows.");
             }
-            for entry in changed {
-                println!("Updated {} to {}.", entry.name, entry.version);
+            for installed in changed {
+                println!(
+                    "Updated {} to {}{}",
+                    installed.entry.name,
+                    installed.entry.version,
+                    describe_signature(&installed.entry.name, &installed.signature)
+                );
             }
         }
         PackCommand::List => {
@@ -49,11 +69,35 @@ pub(crate) fn run_command(args: &PackArgs) -> Result<()> {
                     .as_ref()
                     .map(|commit| format!(" at {}", &commit[..commit.len().min(12)]))
                     .unwrap_or_default();
+                let signer = entry
+                    .signer
+                    .as_deref()
+                    .and_then(|key| parse_public_key(key).ok())
+                    .map(|key| format!(", signed by {}", fingerprint(&key)))
+                    .unwrap_or_default();
                 println!(
-                    "{} {} from {}{commit}",
+                    "{} {} from {}{commit}{signer}",
                     entry.name, entry.version, entry.source
                 );
             }
+        }
+        PackCommand::Sign { directory, key } => {
+            let pack = load_pack(directory)?;
+            let signer = capibara_rules::sign(directory, key)?;
+            println!(
+                "Signed {} {} with {}. Commit {SIGNATURE_FILE} with the release.",
+                pack.manifest.name,
+                pack.manifest.version,
+                signer.fingerprint()
+            );
+        }
+        PackCommand::Verify { directory } => verify(&store, directory.as_deref())?,
+        PackCommand::Trust { pack, key } => trust(&store, pack.as_deref(), key.as_deref())?,
+        PackCommand::Distrust { pack, fingerprint } => {
+            let mut trusted = store.trusted_keys()?;
+            let removed = trusted.remove(pack, fingerprint.as_deref());
+            trusted.save(&store.trusted_keys_path())?;
+            println!("Removed {}.", plural(removed, "key"));
         }
         PackCommand::Lint {
             directory,
@@ -68,6 +112,171 @@ pub(crate) fn run_command(args: &PackArgs) -> Result<()> {
             version,
             com,
         } => import_capa(rules, output, name, version, com.as_deref())?,
+    }
+    Ok(())
+}
+
+/// Says what a signature means for a pack, after the sentence that names
+/// the pack.
+fn describe_signature(name: &str, signature: &SignatureStatus) -> String {
+    match signature {
+        SignatureStatus::Unsigned => "; it isn't signed.".into(),
+        SignatureStatus::Trusted(fingerprint) => format!(", signed by {fingerprint}."),
+        SignatureStatus::Untrusted(fingerprint) => format!(
+            ", signed by {fingerprint}, a key that you don't trust; if it is the author's key, trust it with capibara pack trust {name} KEY."
+        ),
+    }
+}
+
+fn verify(store: &Store, directory: Option<&Path>) -> Result<()> {
+    if let Some(directory) = directory {
+        let pack = load_pack(directory)?;
+        let name = &pack.manifest.name;
+        match capibara_rules::verify(directory)? {
+            None => println!("{name} {} isn't signed.", pack.manifest.version),
+            Some(signer) => {
+                let trust = if store.trusted_keys()?.trusts(name, &signer.key) {
+                    "which you trust"
+                } else {
+                    "which you don't trust"
+                };
+                println!(
+                    "{name} {} is signed by {}, {trust}.",
+                    pack.manifest.version,
+                    signer.fingerprint()
+                );
+            }
+        }
+        return Ok(());
+    }
+    let verified = store.verify_installed()?;
+    if verified.is_empty() {
+        println!("No packs are installed in {}.", store.root().display());
+    }
+    let mut failures = 0;
+    for found in &verified {
+        let entry = &found.entry;
+        match &found.result {
+            Ok(signature) => println!(
+                "ok   {} {}{}",
+                entry.name,
+                entry.version,
+                match signature {
+                    SignatureStatus::Unsigned => ", not signed".to_string(),
+                    SignatureStatus::Trusted(fingerprint) => format!(", signed by {fingerprint}"),
+                    SignatureStatus::Untrusted(fingerprint) => {
+                        format!(", signed by {fingerprint}, which you don't trust")
+                    }
+                }
+            ),
+            Err(problem) => {
+                failures += 1;
+                println!("FAIL {} {}: {problem}", entry.name, entry.version);
+            }
+        }
+    }
+    if failures > 0 {
+        bail!(
+            "{} of {} installed packs failed; install them again with capibara pack add",
+            failures,
+            verified.len()
+        );
+    }
+    Ok(())
+}
+
+fn trust(store: &Store, pack: Option<&str>, key: Option<&str>) -> Result<()> {
+    let mut trusted = store.trusted_keys()?;
+    let (pack, key) = match (pack, key) {
+        (None, _) => {
+            if trusted.entries().is_empty() {
+                println!("No keys are trusted to sign packs.");
+            }
+            for (pattern, key) in trusted.entries() {
+                println!(
+                    "{pattern} {} {}",
+                    fingerprint(key),
+                    key.comment().as_str_lossy()
+                );
+            }
+            return Ok(());
+        }
+        (Some(_), None) => bail!("name the key to trust, or a file of keys"),
+        (Some(pack), Some(key)) => (pack, key),
+    };
+    if pack != "*" && !is_pack_name(pack) {
+        bail!("{pack} isn't a pack name, or * for every pack");
+    }
+    // A key, or a file of keys, of which only Ed25519 keys count.
+    let keys = if Path::new(key).is_file() {
+        let text = std::fs::read_to_string(key).with_context(|| format!("can't read {key}"))?;
+        let keys: Vec<_> = text
+            .lines()
+            .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with('#'))
+            .filter_map(|line| parse_public_key(line).ok())
+            .collect();
+        if keys.is_empty() {
+            bail!("{key} has no Ed25519 public keys");
+        }
+        keys
+    } else {
+        vec![parse_public_key(key)?]
+    };
+    for key in keys {
+        let print = fingerprint(&key);
+        if trusted.add(pack, key) {
+            let what = if pack == "*" { "every pack" } else { pack };
+            println!("Trusted {print} to sign {what}.");
+        } else {
+            println!("{print} was already trusted.");
+        }
+    }
+    trusted.save(&store.trusted_keys_path())?;
+    Ok(())
+}
+
+pub(crate) fn index_command(args: &IndexArgs) -> Result<()> {
+    let store = Store::open(args.home.clone().unwrap_or_else(Store::default_root));
+    match &args.command {
+        IndexCommand::Update => {
+            let url = store.config()?.index;
+            let (index, problems) = store
+                .update_index()
+                .with_context(|| format!("can't get the index from {url}"))?;
+            for problem in &problems {
+                eprintln!("warning: {problem}");
+            }
+            println!("The index has {}.", plural(index.entries.len(), "pack"));
+        }
+        IndexCommand::Search { words } => {
+            let index = store.index()?;
+            let found = index.search(words);
+            if found.is_empty() {
+                println!("No pack matches.");
+            }
+            for entry in found {
+                let signed = if entry.keys.is_empty() {
+                    ""
+                } else {
+                    ", signed"
+                };
+                println!("{}: {}", entry.name, entry.description);
+                println!("    {}{signed}", entry.git);
+            }
+        }
+        IndexCommand::Check { directory } => {
+            let (index, problems) = Index::load(directory).map_err(anyhow::Error::msg)?;
+            for problem in &problems {
+                println!("{problem}");
+            }
+            if !problems.is_empty() {
+                bail!("the index has {}", plural(problems.len(), "problem"));
+            }
+            println!(
+                "The index is valid and has {}.",
+                plural(index.entries.len(), "pack")
+            );
+        }
     }
     Ok(())
 }

@@ -1,0 +1,5 @@
+# The shared index of Capibara rule packs. Each file in packs/ describes
+# one pack. Capibara reads this format; don't change it.
+[index]
+format = 1
+description = "The shared index of Capibara rule packs."
