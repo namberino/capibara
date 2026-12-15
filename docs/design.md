@@ -957,7 +957,7 @@ Exit criteria:
 
 ### M6: Community
 
-Status: complete. [community.md](community.md) reports what M6 built, and [rule-authors.md](rule-authors.md) is the guide for rule authors. The exit criterion is met: the guide covers making, testing, signing, and publishing a pack, and a test publishes signed packs in Git repositories, lists them in an index, and installs one by name with signatures required. The default index, github.com/namberino/capibara-index, still has to be created from [examples/index](../examples/index).
+Status: complete. [community.md](community.md) reports what M6 built, and [rule-authors.md](rule-authors.md) is the guide for rule authors. The exit criterion is met: the guide covers making, testing, signing, and publishing a pack, and a test publishes signed packs in Git repositories, lists them in an index, and installs one by name with signatures required. The default index, github.com/namberino/capibara-index, holds the contents of [examples/index](../examples/index).
 
 Deliverables:
 

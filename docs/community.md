@@ -10,7 +10,7 @@ This document describes what milestone M6 added for the people who write and sha
 - Packs are signed with SSH signatures, with the Ed25519 keys that authors use for Git. Installation refuses signatures that don't match a pack's files, and keys that change to ones the user doesn't trust, and can require trusted signatures.
 - The shared index is a Git repository with a file for each pack. `capibara index search` finds packs, `capibara pack add NAME` installs them, and the index's checks install, lint, and test each pack that a pull request adds.
 - Plugins are WebAssembly modules that read the memory image, ask queries, run functions of the file in the interpreter, and add facts that rules match, in a sandbox of `wasmtime` with limits. An example plugin decrypts all seven encrypted strings of the obfuscated test program by running its own decryption routine.
-- The exit criterion is met: an author outside the project can make a pack, test it, sign it, and add it to the index with the guide alone, and others install it by name and run its tests. A test goes through these steps with local repositories. The default index, [github.com/namberino/capibara-index](https://github.com/namberino/capibara-index), still has to be created from [examples/index](../examples/index).
+- The exit criterion is met: an author outside the project can make a pack, test it, sign it, and add it to the index with the guide alone, and others install it by name and run its tests. A test goes through these steps with local repositories. The default index, [github.com/namberino/capibara-index](https://github.com/namberino/capibara-index), holds the contents of [examples/index](../examples/index), and Capibara gets it with `capibara index update`.
 
 ## Architecture
 
@@ -168,7 +168,6 @@ The exit criterion is that a rule author outside the project can publish a pack 
 
 ## Follow-up work
 
-- Create the default index repository from [examples/index](../examples/index).
 - A binary release of Capibara, so that the index's workflow doesn't build it from source.
 - .NET features, which the remaining 94 untranslated capa rules need.
 - Calls of plugins with arguments of other types, such as floating-point values, and with the recovered program, for call models of functions that the interpreter skips.
