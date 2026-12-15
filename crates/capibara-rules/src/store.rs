@@ -180,12 +180,17 @@ impl Store {
     }
 
     /// Returns the default directory: `CAPIBARA_HOME`, or `capibara` under
-    /// `XDG_DATA_HOME`, or `~/.local/share/capibara`.
+    /// `%LOCALAPPDATA%` on Windows or under `XDG_DATA_HOME` elsewhere, or
+    /// `~/.local/share/capibara`.
     pub fn default_root() -> PathBuf {
         if let Some(home) = std::env::var_os("CAPIBARA_HOME") {
             return PathBuf::from(home);
         }
-        if let Some(data) = std::env::var_os("XDG_DATA_HOME") {
+        if cfg!(windows) {
+            if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+                return PathBuf::from(local).join("capibara");
+            }
+        } else if let Some(data) = std::env::var_os("XDG_DATA_HOME") {
             return PathBuf::from(data).join("capibara");
         }
         let home = std::env::var_os("HOME").map_or_else(|| PathBuf::from("."), PathBuf::from);
