@@ -420,9 +420,13 @@ impl Store {
             }
             check_url(&url)?;
             let tag = choose_tag(&url, &requirement)?;
+            // Check out the files as they were committed, so that they match
+            // pack.sig: Git for Windows converts line endings by default.
             git(&[
                 "-c",
                 "advice.detachedHead=false",
+                "-c",
+                "core.autocrlf=false",
                 "clone",
                 "--quiet",
                 "--depth",
