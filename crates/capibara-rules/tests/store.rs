@@ -406,25 +406,29 @@ fn refuses_hostile_packs() {
     let store = Store::open(scratch.0.join("home"));
 
     // A symbolic link in a repository is refused before anything is read
-    // through it.
-    let linked = scratch.0.join("linked");
-    std::fs::create_dir_all(linked.join("rules")).unwrap();
-    git(&linked, &["init", "-q"]);
-    std::fs::write(
-        linked.join("pack.toml"),
-        "[pack]\nname = \"linked\"\nversion = \"1.0.0\"\nschema = \"^1.0\"\n",
-    )
-    .unwrap();
-    std::os::unix::fs::symlink("/", linked.join("rules/everything")).unwrap();
-    git(&linked, &["add", "-A"]);
-    git(&linked, &["commit", "-q", "-m", "1.0.0"]);
-    git(&linked, &["tag", "1.0.0"]);
-    let error = store
-        .add(&format!("file://{}", linked.display()), Policy::default())
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("symbolic links"), "{error}");
-    assert!(!store.root().join("packs/linked").exists());
+    // through it. Making one on Windows needs a privilege, so only Unix
+    // tests this.
+    #[cfg(unix)]
+    {
+        let linked = scratch.0.join("linked");
+        std::fs::create_dir_all(linked.join("rules")).unwrap();
+        git(&linked, &["init", "-q"]);
+        std::fs::write(
+            linked.join("pack.toml"),
+            "[pack]\nname = \"linked\"\nversion = \"1.0.0\"\nschema = \"^1.0\"\n",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink("/", linked.join("rules/everything")).unwrap();
+        git(&linked, &["add", "-A"]);
+        git(&linked, &["commit", "-q", "-m", "1.0.0"]);
+        git(&linked, &["tag", "1.0.0"]);
+        let error = store
+            .add(&format!("file://{}", linked.display()), Policy::default())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("symbolic links"), "{error}");
+        assert!(!store.root().join("packs/linked").exists());
+    }
 
     // A URL that git would read as an option.
     let error = store
