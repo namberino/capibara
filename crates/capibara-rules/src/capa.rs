@@ -125,27 +125,37 @@ impl ComNames {
     }
 
     /// Adds the names of a file of capa's COM database, such as
-    /// `capa/features/com/classes.py`, which has a line for each name in
-    /// the form `"Name": ["GUID", ...],`. Returns how many names the file
-    /// has. The file is read as text; nothing in it runs.
+    /// `capa/features/com/classes.py`, which has an entry for each name in
+    /// the form `"Name": ["GUID", ...],`, on one line or several. Returns how
+    /// many names the file has. The file is read as text; nothing in it
+    /// runs.
     pub fn add_capa_database(&mut self, kind: ComKind, text: &str) -> usize {
         let mut count = 0;
+        let mut entry: Option<(String, String)> = None;
         for line in text.lines() {
-            let Some((name, rest)) = line
-                .trim()
-                .strip_prefix('"')
-                .and_then(|line| line.split_once("\": ["))
-            else {
-                continue;
-            };
-            let guids: Vec<&str> = rest.split('"').filter(|part| is_guid(part)).collect();
-            if guids.is_empty() {
-                continue;
+            let line = line.trim();
+            if entry.is_none()
+                && let Some((name, rest)) = line
+                    .strip_prefix('"')
+                    .and_then(|line| line.split_once("\": ["))
+            {
+                entry = Some((name.to_string(), String::new()));
+                let (_, list) = entry.as_mut().expect("just set");
+                list.push_str(rest);
+            } else if let Some((_, list)) = entry.as_mut() {
+                list.push_str(line);
             }
-            for guid in guids {
-                self.add(kind, name, guid);
+            let finished = entry.as_ref().is_some_and(|(_, list)| list.contains(']'));
+            if finished && let Some((name, list)) = entry.take() {
+                let list = &list[..list.find(']').unwrap_or(list.len())];
+                let guids: Vec<&str> = list.split('"').filter(|part| is_guid(part)).collect();
+                if !guids.is_empty() {
+                    for guid in guids {
+                        self.add(kind, &name, guid);
+                    }
+                    count += 1;
+                }
             }
-            count += 1;
         }
         count
     }

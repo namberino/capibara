@@ -560,9 +560,13 @@ fn translates_com_names_into_guids() {
     let mut com = ComNames::builtin();
     let count = com.add_capa_database(
         ComKind::Class,
-        "COM_CLASSES: dict[str, list[str]] = {\n    \"ExampleClass\": [\"00000001-0002-0003-0405-060708090a0b\", \"00000001-0002-0003-0405-060708090a0c\"],\n    \"Broken\": [\"not a guid\"],\n}\n",
+        "COM_CLASSES: dict[str, list[str]] = {\n    \"ExampleClass\": [\"00000001-0002-0003-0405-060708090a0b\", \"00000001-0002-0003-0405-060708090a0c\"],\n    \"Broken\": [\"not a guid\"],\n    \"LongName\": [\n        \"00000002-0002-0003-0405-060708090a0b\"\n    ],\n}\n",
     );
-    assert_eq!(count, 1);
+    assert_eq!(count, 2);
+    assert_eq!(
+        com.guids(ComKind::Class, "LongName"),
+        ["00000002-0002-0003-0405-060708090a0b"]
+    );
     let imported = import_capa_with(&[unknown], "capa", &com);
     let text = &imported.files[0].1;
     assert!(
