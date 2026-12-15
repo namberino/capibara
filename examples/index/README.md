@@ -10,7 +10,7 @@ capibara index search network
 capibara pack add example_net
 ```
 
-`capibara index update` gets the newest copy of this repository, `capibara index search` lists the packs whose name, description, or tags contain the words, and `capibara pack add` installs a pack by name, with an optional version requirement such as `example_net@^1.2`. When an entry lists keys, Capibara trusts them to sign that pack, so `capibara pack add --require-signature` accepts it.
+`capibara index update` gets the newest copy of this repository, `capibara index search` lists the packs whose name, description, or tags contain the words, and `capibara pack add` installs a pack by name, with an optional version requirement such as `example_net@^1.2`. When an entry lists keys, Capibara trusts them to sign that pack when it first installs it, so `capibara pack add --require-signature` accepts it. Later versions must be signed by the same key, or by one that the user trusts, even if the entry changes.
 
 ## Adding a pack
 

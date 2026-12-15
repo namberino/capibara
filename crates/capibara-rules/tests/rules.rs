@@ -916,6 +916,13 @@ fn rules_use_the_facts_of_plugins() {
         .unwrap();
     let result = run(&compiled, &facts, DEFAULT_BUDGET).unwrap();
     assert_eq!(result.matches.len(), 1);
+    // A fact with the wrong number of arguments, as a snapshot can hold,
+    // is left out.
+    facts
+        .insert_extension("net.config_server", vec![0x403000.into()])
+        .unwrap();
+    let result = run(&compiled, &facts, DEFAULT_BUDGET).unwrap();
+    assert_eq!(result.matches.len(), 1);
 
     // The types come from the declaration, and clauses can't define the
     // fact.

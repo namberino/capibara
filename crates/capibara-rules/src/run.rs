@@ -66,8 +66,12 @@ pub fn run_on_sources(
         if !whole && restricted.is_empty() {
             continue;
         }
+        // The schema checks the facts it describes, but a snapshot can hold
+        // facts of a plugin with the wrong number of arguments, which the
+        // engine can't take.
+        let arity = compiled.program.relations[relation.0 as usize].arity;
         for (terms, source) in facts.relation_with_sources(predicate) {
-            if sources.is_some_and(|sources| !sources.contains(&source)) {
+            if sources.is_some_and(|sources| !sources.contains(&source)) || terms.len() != arity {
                 continue;
             }
             let values: Vec<Value> = terms

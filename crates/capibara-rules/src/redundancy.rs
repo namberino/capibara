@@ -234,10 +234,12 @@ impl Classes {
     }
 }
 
+/// Returns the constant that a term is. The compiler makes a name, such as
+/// `alpha`, a string constant.
 fn constant(term: &Term) -> Option<T> {
     match term {
         Term::Integer(value) => Some(T::Int(*value)),
-        Term::String(text) => Some(T::Str(text.clone())),
+        Term::String(text) | Term::Name(text) => Some(T::Str(text.clone())),
         _ => None,
     }
 }
@@ -369,12 +371,12 @@ fn prepare(clause: &LogicClause, skip: &BTreeSet<usize>) -> Prepared {
                 }
             }
             Term::Integer(value) => T::Int(*value),
-            Term::String(text) => T::Str(text.clone()),
+            Term::String(text) | Term::Name(text) => T::Str(text.clone()),
             Term::Wildcard if wildcard => {
                 *fresh += 1;
                 T::Var(*fresh - 1)
             }
-            Term::Wildcard | Term::Name(_) => T::Any,
+            Term::Wildcard => T::Any,
         }
     };
 
@@ -1247,6 +1249,9 @@ fn unify(b_term: &T, a_term: &T, mapping: &mut [Option<T>]) -> bool {
 fn bounds_imply(a: &Prepared, variable: u32, op: Comparison, value: u64) -> bool {
     let (mut low, mut high) = (0u64, u64::MAX);
     let mut excluded: Vec<u64> = Vec::new();
+    // Only an ordering with an integer makes the variable an integer: a
+    // string is neither less nor greater than any integer.
+    let mut ordered = false;
     for filter in &a.filters {
         let Filter::Compare { left, op, right } = filter else {
             continue;
@@ -1256,6 +1261,7 @@ fn bounds_imply(a: &Prepared, variable: u32, op: Comparison, value: u64) -> bool
             (T::Int(found_value), T::Var(found)) if *found == variable => (flip(*op), *found_value),
             _ => continue,
         };
+        ordered |= !matches!(a_op, Comparison::Ne | Comparison::Eq);
         match a_op {
             Comparison::Lt => high = high.min(a_value.saturating_sub(1)),
             Comparison::Le => high = high.min(a_value),
@@ -1266,11 +1272,12 @@ fn bounds_imply(a: &Prepared, variable: u32, op: Comparison, value: u64) -> bool
         }
     }
     match op {
+        Comparison::Ne => excluded.contains(&value) || (ordered && (value < low || value > high)),
+        _ if !ordered => false,
         Comparison::Lt => high < value,
         Comparison::Le => high <= value,
         Comparison::Gt => low > value,
         Comparison::Ge => low >= value,
-        Comparison::Ne => value < low || value > high || excluded.contains(&value),
         Comparison::Eq => low == value && high == value,
     }
 }
@@ -1839,6 +1846,43 @@ mod tests {
                 "10: warning: rule p.b matches exactly where rule p.a matches, so one of them is redundant"
             ]
         );
+    }
+
+    #[test]
+    fn names_are_string_constants() {
+        // The compiler makes a bare name a string constant, so alpha and
+        // beta differ, and an equality with a name is a condition.
+        let text = rule("a", "instruction", "  match(S) :- callother(S, alpha).")
+            + &rule("b", "instruction", "  match(S) :- callother(S, beta).")
+            + &rule(
+                "c",
+                "instruction",
+                "  match(S) :- callother(S, X), X = cpuid.",
+            );
+        assert!(check(&[pack("p", &text)], false).is_empty());
+    }
+
+    #[test]
+    fn file_rules_match_at_zero() {
+        // capability of a file rule holds only at 0, so the second clause
+        // doesn't cover the first.
+        let text = rule(
+            "fx",
+            "file",
+            "  match() :- call_api(_, _, \"CreateFileW\").",
+        ) + &rule(
+            "r",
+            "function",
+            "  match(F) :- function(F), call_api(S, _, \"CreateFileW\"), in_function(S, F).\n  match(F) :- function(F), capability(fx, F).",
+        );
+        assert!(check(&[pack("p", &text)], false).is_empty());
+    }
+
+    #[test]
+    fn bounds_need_an_integer() {
+        // A string is neither at least 0 nor at most the largest integer.
+        let text = rule("a", "instruction", "  match(S) :- string(S, T, _), T >= 0.");
+        assert!(check(&[pack("p", &text)], false).is_empty());
     }
 
     #[test]

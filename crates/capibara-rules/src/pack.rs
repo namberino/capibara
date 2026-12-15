@@ -159,9 +159,9 @@ fn parse_argument(text: &str) -> Result<(String, Type), String> {
 fn is_inside(path: &str) -> bool {
     let path = Path::new(path);
     path.is_relative()
-        && path
-            .components()
-            .all(|component| matches!(component, std::path::Component::Normal(_)))
+        && path.components().all(
+            |component| matches!(component, std::path::Component::Normal(name) if name != ".git"),
+        )
 }
 
 fn parse_plugins(sections: Vec<PluginSection>) -> Result<Vec<Plugin>, String> {
@@ -261,6 +261,15 @@ pub fn parse_manifest(text: &str, path: &Path) -> Result<Manifest, PackError> {
         }
         if !is_pack_name(name) {
             return Err(invalid(format!("dependency {name:?} isn't a pack name")));
+        }
+        if let Some(url) = &dependency.git
+            && (url.is_empty()
+                || url.starts_with('-')
+                || url.chars().any(|c| c.is_whitespace() || c.is_control()))
+        {
+            return Err(invalid(format!(
+                "dependency {name} has the bad git URL {url:?}"
+            )));
         }
     }
     let plugins = parse_plugins(file.plugin).map_err(invalid)?;
@@ -399,6 +408,10 @@ fn read_tree(
                 source,
             })?;
             let path = entry.path();
+            // Signatures don't cover .git directories, so neither do packs.
+            if entry.file_name() == ".git" {
+                continue;
+            }
             if path.is_dir() {
                 stack.push(path);
             } else if path.extension().is_some_and(|found| found == extension) {

@@ -33,6 +33,9 @@ use crate::signing::parse_public_key;
 /// The index that Capibara uses unless its configuration names another.
 pub const DEFAULT_INDEX: &str = "https://github.com/namberino/capibara-index";
 
+/// The largest file of an entry.
+const MAX_ENTRY: u64 = 64 << 10;
+
 /// The format of the index that this version reads.
 pub const INDEX_FORMAT: u32 = 1;
 
@@ -122,7 +125,7 @@ fn check_entry(file_name: &str, entry: &IndexEntry) -> Vec<String> {
         || entry.git.contains('@')
     {
         problems.push(format!(
-            "{} isn't an https:// URL of a Git repository",
+            "{} isn't an https:// URL of a Git repository, or a file:// URL for an index of local repositories",
             entry.git
         ));
     }
@@ -171,6 +174,13 @@ impl Index {
             if !name.ends_with(".toml") {
                 problems.push(format!(
                     "{}: the packs directory holds only .toml files",
+                    path.display()
+                ));
+                continue;
+            }
+            if std::fs::metadata(&path).map_or(true, |metadata| metadata.len() > MAX_ENTRY) {
+                problems.push(format!(
+                    "{}: an entry is a regular file of at most {MAX_ENTRY} bytes",
                     path.display()
                 ));
                 continue;

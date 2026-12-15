@@ -206,15 +206,25 @@ pub fn parse_public_key(text: &str) -> Result<PublicKey, SigningError> {
 /// signature, and an error if the signature is invalid or doesn't match
 /// the files.
 pub fn verify(root: &Path) -> Result<Option<Signer>, SigningError> {
+    // The digest fails on links and special files, pack.sig included, so
+    // it comes first.
+    let digest = digest(root)?;
     let path = root.join(SIGNATURE_FILE);
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text,
+    let file = match std::fs::File::open(&path) {
+        Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(io(&path)(error)),
     };
-    let digest = digest(root)?;
+    // A signature is a few hundred bytes.
+    let mut text = String::new();
+    file.take(MAX_SIGNATURE)
+        .read_to_string(&mut text)
+        .map_err(io(&path))?;
     verify_text(&digest.text, &text).map(Some)
 }
+
+/// The most bytes of `pack.sig` that are read.
+const MAX_SIGNATURE: u64 = 64 << 10;
 
 /// Verifies a signature, in the armored format of `ssh-keygen -Y sign`,
 /// of a digest's text.

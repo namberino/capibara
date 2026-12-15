@@ -1048,7 +1048,12 @@ fn build_logic(
         };
         logic.clauses.push(LogicClause {
             head: unit.head,
-            head_terms: unit.clause.head.terms.clone(),
+            // The engine gives the matches of a file rule the location 0.
+            head_terms: if unit.rule.is_some() && unit.clause.head.terms.is_empty() {
+                vec![Term::Integer(0)]
+            } else {
+                unit.clause.head.terms.clone()
+            },
             body,
             file: unit.file.to_string(),
             position: unit.clause.head.position,

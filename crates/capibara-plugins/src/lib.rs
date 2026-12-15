@@ -76,6 +76,18 @@ pub const END: i32 = -6;
 /// The size of the scratch memory.
 pub const SCRATCH_SIZE: u64 = 1 << 20;
 
+/// The longest query text.
+const MAX_QUERY: usize = 64 << 10;
+
+/// The longest name of a fact.
+const MAX_NAME: usize = 256;
+
+/// The longest message that is kept.
+const MAX_MESSAGE: usize = 1000;
+
+/// The most compiled queries that are kept for reuse.
+const MAX_COMPILED: usize = 256;
+
 /// Limits on one run of a plugin.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
@@ -99,6 +111,9 @@ pub struct Limits {
     pub call_steps: usize,
     /// The most bytes of one read.
     pub read: usize,
+    /// The most bytes that Capibara keeps for a plugin at once: the facts
+    /// it added, the rows of its queries, and the results of its calls.
+    pub held: usize,
 }
 
 impl Default for Limits {
@@ -114,6 +129,7 @@ impl Default for Limits {
             calls: 10_000,
             call_steps: 1_000_000,
             read: 16 << 20,
+            held: 256 << 20,
         }
     }
 }
@@ -287,6 +303,7 @@ impl Plugins {
             added: Vec::new(),
             queries: Vec::new(),
             queries_made: 0,
+            held: 0,
             calls: Vec::new(),
             messages: Vec::new(),
             error: String::new(),
@@ -304,6 +321,10 @@ impl Plugins {
         // The sandbox runs on its own thread, and asks this one for what
         // it needs from the file and the facts, which it can't borrow.
         let result = std::thread::scope(|scope| {
+            // The closure owns the sender, so that if serving a request
+            // panics, unwinding drops it, and the plugin's thread stops
+            // waiting for an answer.
+            let response_sender = response_sender;
             let (engine, module) = (&self.engine, &plugin.module);
             let worker = scope.spawn(move || sandbox(engine, module, state));
             while let Ok(request) = requests.recv() {
@@ -370,10 +391,13 @@ enum Request {
     },
 }
 
+/// The answers, with the work that they took where it isn't their size:
+/// join steps for queries and emulated instructions for calls, which the
+/// plugin pays for in fuel.
 enum Response {
     Read(Vec<u8>),
-    Query(Result<Vec<Vec<Term>>, String>),
-    Call(Result<(u64, BTreeMap<u64, u8>), String>),
+    Query(Result<(Vec<Vec<Term>>, u64), String>),
+    Call(Result<(u64, BTreeMap<u64, u8>, u64), String>),
 }
 
 /// Answers the sandbox's requests.
@@ -402,8 +426,11 @@ impl Server<'_> {
         }
     }
 
-    fn query(&mut self, text: &str) -> Result<Vec<Vec<Term>>, String> {
+    fn query(&mut self, text: &str) -> Result<(Vec<Vec<Term>>, u64), String> {
         let sources = self.sources;
+        if self.compiled.len() >= MAX_COMPILED && !self.compiled.contains_key(text) {
+            self.compiled.clear();
+        }
         let compiled = self
             .compiled
             .entry(text.to_string())
@@ -430,7 +457,7 @@ impl Server<'_> {
                 self.limits.rows
             ));
         }
-        Ok(results.rows)
+        Ok((results.rows, results.steps))
     }
 
     fn call(
@@ -438,7 +465,7 @@ impl Server<'_> {
         function: u64,
         arguments: &[u64],
         input: (u64, Vec<u8>),
-    ) -> Result<(u64, BTreeMap<u64, u8>), String> {
+    ) -> Result<(u64, BTreeMap<u64, u8>, u64), String> {
         if self.sleigh.is_none() {
             let language = Language::by_id(self.image.arch.sleigh_language())
                 .ok_or_else(|| format!("no language for {}", self.image.arch))?;
@@ -455,7 +482,7 @@ impl Server<'_> {
         };
         let outcome = emulator.call_function(function, arguments, &[input], &limits);
         match outcome.result {
-            Some(result) => Ok((result, outcome.written)),
+            Some(result) => Ok((result, outcome.written, outcome.emulation.steps as u64)),
             None => Err(format!(
                 "the function at {function:#x} didn't return: {:?}",
                 outcome.emulation.end
@@ -494,8 +521,11 @@ struct Host {
     declared: HashMap<String, Vec<Type>>,
     scratch: u64,
     added: Vec<(String, Vec<Term>)>,
-    queries: Vec<Option<Vec<Vec<Term>>>>,
+    /// The rows of each query, with the bytes they take, until freed.
+    queries: Vec<Option<(Vec<Vec<Term>>, usize)>>,
     queries_made: usize,
+    /// The bytes kept for the plugin.
+    held: usize,
     calls: Vec<CallDone>,
     messages: Vec<String>,
     error: String,
@@ -510,6 +540,36 @@ impl Host {
     fn fail(&mut self, code: i32, message: impl Into<String>) -> i32 {
         self.error = message.into();
         code
+    }
+
+    /// Keeps `bytes` more for the plugin, if the limit allows.
+    fn hold(&mut self, bytes: usize) -> bool {
+        match self.held.checked_add(bytes) {
+            Some(total) if total <= self.limits.held => {
+                self.held = total;
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+/// The bytes that values take, as the host keeps them.
+fn size_of_values(values: &[Term]) -> usize {
+    values
+        .iter()
+        .map(|value| match value {
+            Term::Int(_) => 16,
+            Term::Str(text) => 16 + text.len(),
+        })
+        .sum()
+}
+
+/// Charges the plugin fuel for work that Capibara did for it. A plugin
+/// whose fuel runs out stops at its next instruction.
+fn charge(caller: &mut Caller<'_, Host>, work: u64) {
+    if let Ok(fuel) = caller.get_fuel() {
+        let _ = caller.set_fuel(fuel.saturating_sub(work));
     }
 }
 
@@ -590,6 +650,10 @@ fn read_guest(caller: &mut Caller<'_, Host>, pointer: i32, length: i32) -> Optio
         usize::try_from(length).ok()?,
     );
     let memory = memory(caller)?;
+    // The range must be in the memory before anything is allocated for it.
+    if pointer.checked_add(length)? > memory.data_size(&*caller) {
+        return None;
+    }
     let mut bytes = vec![0u8; length];
     memory.read(&*caller, pointer, &mut bytes).ok()?;
     Some(bytes)
@@ -662,6 +726,7 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                     "the read is longer than a plugin may read at once",
                 );
             }
+            charge(&mut caller, count as u64 / 8);
             let Some(Response::Read(bytes)) = caller.data().ask(Request::Read {
                 address: address as u64,
                 length: count,
@@ -680,6 +745,11 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
         MODULE,
         "query",
         |mut caller: Caller<'_, Host>, text: i32, length: i32| -> i32 {
+            if usize::try_from(length).is_ok_and(|length| length > MAX_QUERY) {
+                return caller
+                    .data_mut()
+                    .fail(ERROR_ARGUMENT, "the query is longer than 64 KiB");
+            }
             let Some(text) = read_guest(&mut caller, text, length)
                 .and_then(|bytes| String::from_utf8(bytes).ok())
             else {
@@ -693,14 +763,25 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                 return host.fail(ERROR_LIMIT, "the plugin made too many queries");
             }
             host.queries_made += 1;
-            match host.ask(Request::Query { text }) {
-                Some(Response::Query(Ok(rows))) => {
-                    host.queries.push(Some(rows));
-                    (host.queries.len() - 1) as i32
+            let (code, work) = match host.ask(Request::Query { text }) {
+                Some(Response::Query(Ok((rows, steps)))) => {
+                    let bytes: usize = rows.iter().map(|row| size_of_values(row)).sum();
+                    if host.hold(bytes) {
+                        host.queries.push(Some((rows, bytes)));
+                        ((host.queries.len() - 1) as i32, steps + bytes as u64 / 8)
+                    } else {
+                        let code = host.fail(
+                            ERROR_LIMIT,
+                            "the rows of the plugin's queries take too much memory; free some with query_free",
+                        );
+                        (code, steps)
+                    }
                 }
-                Some(Response::Query(Err(message))) => host.fail(ERROR_QUERY, message),
-                _ => host.fail(ERROR_QUERY, "the query failed"),
-            }
+                Some(Response::Query(Err(message))) => (host.fail(ERROR_QUERY, message), 0),
+                _ => (host.fail(ERROR_QUERY, "the query failed"), 0),
+            };
+            charge(&mut caller, work);
+            code
         },
     )?;
     linker.func_wrap(
@@ -712,7 +793,7 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                 .ok()
                 .and_then(|handle| host.queries.get(handle))
             {
-                Some(Some(rows)) => rows.len() as i32,
+                Some(Some((rows, _))) => rows.len() as i32,
                 _ => host.fail(ERROR_ARGUMENT, "no query has that handle"),
             }
         },
@@ -722,7 +803,7 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
         "query_row",
         |mut caller: Caller<'_, Host>, handle: i32, row: i32, buffer: i32, capacity: i32| -> i32 {
             let host = caller.data_mut();
-            let Some(Some(rows)) = usize::try_from(handle)
+            let Some(Some((rows, _))) = usize::try_from(handle)
                 .ok()
                 .and_then(|handle| host.queries.get(handle))
             else {
@@ -732,6 +813,7 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                 return END;
             };
             let encoded = encode_row(values);
+            charge(&mut caller, encoded.len() as u64 / 8);
             if encoded.len() > usize::try_from(capacity).unwrap_or(0) {
                 return encoded.len() as i32;
             }
@@ -753,7 +835,9 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                 .and_then(|handle| host.queries.get_mut(handle))
             {
                 Some(slot) => {
-                    *slot = None;
+                    if let Some((_, bytes)) = slot.take() {
+                        host.held -= bytes;
+                    }
                     0
                 }
                 None => host.fail(ERROR_ARGUMENT, "no query has that handle"),
@@ -769,6 +853,12 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
          row: i32,
          row_length: i32|
          -> i32 {
+            if usize::try_from(name_length).is_ok_and(|length| length > MAX_NAME) {
+                return caller
+                    .data_mut()
+                    .fail(ERROR_ARGUMENT, "the name of the fact is too long");
+            }
+            charge(&mut caller, u64::try_from(row_length).unwrap_or(0) / 8);
             let name = read_guest(&mut caller, name, name_length)
                 .and_then(|bytes| String::from_utf8(bytes).ok());
             let values =
@@ -794,7 +884,9 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                     format!("the values don't match the arguments that {name} declares"),
                 );
             }
-            if host.added.len() >= host.limits.facts {
+            if host.added.len() >= host.limits.facts
+                || !host.hold(size_of_values(&values) + name.len())
+            {
                 return host.fail(ERROR_LIMIT, "the plugin added too many facts");
             }
             host.added.push((name, values));
@@ -805,6 +897,8 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
         MODULE,
         "log",
         |mut caller: Caller<'_, Host>, text: i32, length: i32| -> i32 {
+            // Only the start of a long message is kept.
+            let length = length.min(4 * MAX_MESSAGE as i32);
             let Some(text) = read_guest(&mut caller, text, length) else {
                 return caller
                     .data_mut()
@@ -815,7 +909,7 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                 return host.fail(ERROR_LIMIT, "the plugin wrote too many messages");
             }
             let text = String::from_utf8_lossy(&text);
-            host.messages.push(text.chars().take(1000).collect());
+            host.messages.push(text.chars().take(MAX_MESSAGE).collect());
             0
         },
     )?;
@@ -862,18 +956,28 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                 .map(|chunk| u64::from_le_bytes(*chunk))
                 .collect();
             let input = (host.scratch, bytes);
-            match host.ask(Request::Call {
+            let (code, work) = match host.ask(Request::Call {
                 function: function as u64,
                 arguments,
                 input: input.clone(),
             }) {
-                Some(Response::Call(Ok((result, written)))) => {
-                    host.calls.push((result, written, input));
-                    (host.calls.len() - 1) as i32
+                Some(Response::Call(Ok((result, written, steps)))) => {
+                    if host.hold(written.len() * 16 + input.1.len()) {
+                        host.calls.push((result, written, input));
+                        ((host.calls.len() - 1) as i32, steps)
+                    } else {
+                        let code = host.fail(
+                            ERROR_LIMIT,
+                            "the results of the plugin's calls take too much memory",
+                        );
+                        (code, steps)
+                    }
                 }
-                Some(Response::Call(Err(message))) => host.fail(ERROR_CALL, message),
-                _ => host.fail(ERROR_CALL, "the call failed"),
-            }
+                Some(Response::Call(Err(message))) => (host.fail(ERROR_CALL, message), 0),
+                _ => (host.fail(ERROR_CALL, "the call failed"), 0),
+            };
+            charge(&mut caller, work);
+            code
         },
     )?;
     linker.func_wrap(
@@ -911,13 +1015,14 @@ fn define(linker: &mut Linker<Host>) -> wasmtime::Result<()> {
                     .data_mut()
                     .fail(ERROR_ARGUMENT, "the length is negative");
             };
-            let host = caller.data();
-            if count > host.limits.read {
+            if count > caller.data().limits.read {
                 return caller.data_mut().fail(
                     ERROR_LIMIT,
                     "the read is longer than a plugin may read at once",
                 );
             }
+            charge(&mut caller, count as u64 / 8);
+            let host = caller.data();
             let Some((_, written, (scratch, input))) = usize::try_from(handle)
                 .ok()
                 .and_then(|handle| host.calls.get(handle))

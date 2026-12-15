@@ -398,3 +398,105 @@ fn installs_packs_from_the_index() {
         .collect();
     assert_eq!(names, [("app", "1.0.0"), ("net", "0.2.0")]);
 }
+
+#[test]
+fn refuses_hostile_packs() {
+    let scratch = Scratch::new("store-hostile");
+    let store = Store::open(scratch.0.join("home"));
+
+    // A symbolic link in a repository is refused before anything is read
+    // through it.
+    let linked = scratch.0.join("linked");
+    std::fs::create_dir_all(linked.join("rules")).unwrap();
+    git(&linked, &["init", "-q"]);
+    std::fs::write(
+        linked.join("pack.toml"),
+        "[pack]\nname = \"linked\"\nversion = \"1.0.0\"\nschema = \"^1.0\"\n",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("/", linked.join("rules/everything")).unwrap();
+    git(&linked, &["add", "-A"]);
+    git(&linked, &["commit", "-q", "-m", "1.0.0"]);
+    git(&linked, &["tag", "1.0.0"]);
+    let error = store
+        .add(&format!("file://{}", linked.display()), Policy::default())
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("symbolic links"), "{error}");
+    assert!(!store.root().join("packs/linked").exists());
+
+    // A URL that git would read as an option.
+    let error = store
+        .add("--upload-pack=touch /tmp/x@1.0.0", Policy::default())
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("isn't a URL of a Git repository"), "{error}");
+    let manifest = "[pack]\nname = \"a\"\nversion = \"1.0.0\"\nschema = \"^1.0\"\n[dependencies]\nb = { git = \"--upload-pack=touch /tmp/x\" }\n";
+    let error = capibara_rules::parse_manifest(manifest, Path::new("pack.toml"))
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("bad git URL"), "{error}");
+}
+
+#[test]
+fn the_index_cannot_change_a_packs_key() {
+    let scratch = Scratch::new("store-index-key");
+    let Some((alice, alice_public)) = key(&scratch.0, "alice") else {
+        eprintln!("ssh-keygen isn't installed; skipping");
+        return;
+    };
+    let (mallory, mallory_public) = key(&scratch.0, "mallory").unwrap();
+    // The real pack, signed by alice, and a copy signed by mallory.
+    let real = scratch.0.join("real");
+    std::fs::create_dir_all(&real).unwrap();
+    git(&real, &["init", "-q"]);
+    signed_release(&real, "net", "1.0.0", Some(&alice));
+    let fake = scratch.0.join("fake");
+    std::fs::create_dir_all(&fake).unwrap();
+    git(&fake, &["init", "-q"]);
+    signed_release(&fake, "net", "2.0.0", Some(&mallory));
+
+    let index = scratch.0.join("index");
+    std::fs::create_dir_all(index.join("packs")).unwrap();
+    git(&index, &["init", "-q"]);
+    std::fs::write(index.join("index.toml"), "[index]\nformat = 1\n").unwrap();
+    let entry = |repository: &Path, key: &str| {
+        format!(
+            "name = \"net\"\ndescription = \"Network.\"\ngit = \"file://{}\"\nkeys = [\"{}\"]\n",
+            repository.display(),
+            key.trim()
+        )
+    };
+    std::fs::write(index.join("packs/net.toml"), entry(&real, &alice_public)).unwrap();
+    git(&index, &["add", "-A"]);
+    git(&index, &["commit", "-q", "-m", "index"]);
+
+    let store = Store::open(scratch.0.join("home"));
+    std::fs::create_dir_all(store.root()).unwrap();
+    std::fs::write(
+        store.root().join("config.toml"),
+        format!("index = \"file://{}\"\n", index.display()),
+    )
+    .unwrap();
+    store.update_index().unwrap();
+    store.add("net", Policy::default()).unwrap();
+
+    // Whoever changes the entry to another repository and key can't
+    // replace the pack that alice signed.
+    std::fs::write(index.join("packs/net.toml"), entry(&fake, &mallory_public)).unwrap();
+    git(&index, &["commit", "-q", "-a", "-m", "change"]);
+    store.update_index().unwrap();
+    let error = store.add("net", Policy::default()).unwrap_err().to_string();
+    assert!(
+        error.contains("but the installed version was signed by"),
+        "{error}"
+    );
+
+    // A signature that disappears after installation is noticed.
+    std::fs::remove_file(store.root().join("packs/net/pack.sig")).unwrap();
+    let verified = store.verify_installed().unwrap();
+    assert!(
+        matches!(&verified[0].result, Err(problem) if problem.contains("signature is missing")),
+        "{verified:?}"
+    );
+}

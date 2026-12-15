@@ -29,6 +29,10 @@ arguments = ["function: int", "first_byte: int"]
 [[plugin.fact]]
 name = "sum"
 arguments = ["value: int"]
+
+[[plugin.fact]]
+name = "note"
+arguments = ["text: string"]
 "#,
         Path::new("pack.toml"),
     )
@@ -265,5 +269,68 @@ fn plugins_get_nothing_else() {
     assert!(
         error.contains("isn't a valid WebAssembly module"),
         "{error}"
+    );
+}
+
+#[test]
+fn host_work_and_memory_have_limits() {
+    let image = load_raw(CODE, Arch::X86_64, 0x400000);
+    let run = |body: &str, limits: Limits| {
+        let plugins = Plugins::with_limits(&[pack(&module(body))], limits).unwrap();
+        plugins.run(&image, &mut facts()).remove(0)
+    };
+    // Facts that Capibara keeps count against the limit of memory, here
+    // a megabyte: a string of 60,000 bytes fits 17 times.
+    let outcome = run(
+        r#"(data (i32.const 0) "note")
+           (func (export "run") (result i32)
+             (local $i i32) (local $code i32)
+             (i32.store8 (i32.const 16) (i32.const 1))
+             (i32.store (i32.const 17) (i32.const 60000))
+             (loop $next
+               (local.set $code (call $add (i32.const 0) (i32.const 4) (i32.const 16) (i32.const 60005)))
+               (if (local.get $code) (then (return (local.get $code))))
+               (local.set $i (i32.add (local.get $i) (i32.const 1)))
+               (br_if $next (i32.lt_u (local.get $i) (i32.const 100))))
+             (i32.const 0))"#,
+        Limits {
+            held: 1 << 20,
+            ..Limits::default()
+        },
+    );
+    assert_eq!(
+        outcome.failure.as_deref(),
+        Some("run returned -3: the plugin added too many facts")
+    );
+
+    // Reads cost fuel by their length, so many large reads run out.
+    let outcome = run(
+        r#"(func (export "run") (result i32)
+             (local $i i32)
+             (loop $next
+               (drop (call $read (i64.const 0x400000) (i32.const 0) (i32.const 60000)))
+               (local.set $i (i32.add (local.get $i) (i32.const 1)))
+               (br_if $next (i32.lt_u (local.get $i) (i32.const 1000))))
+             (i32.const 0))"#,
+        Limits {
+            fuel: 100_000,
+            ..Limits::default()
+        },
+    );
+    assert_eq!(
+        outcome.failure.as_deref(),
+        Some("the plugin ran out of fuel")
+    );
+
+    // A length beyond the plugin's memory is refused, not allocated.
+    let outcome = run(
+        r#"(data (i32.const 0) "note")
+           (func (export "run") (result i32)
+             (call $add (i32.const 0) (i32.const 4) (i32.const 16) (i32.const 0x7fffffff)))"#,
+        Limits::default(),
+    );
+    assert_eq!(
+        outcome.failure.as_deref(),
+        Some("run returned -1: the name or the row isn't valid")
     );
 }

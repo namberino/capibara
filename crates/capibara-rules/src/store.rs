@@ -257,17 +257,22 @@ impl Store {
         if staging.exists() {
             std::fs::remove_dir_all(&staging).map_err(io(&staging))?;
         }
+        check_url(&url)?;
         let result = (|| {
             git(&[
                 "clone",
                 "--quiet",
                 "--depth",
                 "1",
+                "--",
                 &url,
                 &staging.display().to_string(),
             ])?;
             let dot_git = staging.join(".git");
             std::fs::remove_dir_all(&dot_git).map_err(io(&dot_git))?;
+            // Nothing of the clone is read before it is known to hold only
+            // files and directories.
+            signing::digest(&staging)?;
             let loaded = Index::load(&staging).map_err(StoreError::Other)?;
             let target = self.index_dir();
             if target.exists() {
@@ -331,8 +336,7 @@ impl Store {
         let mut session = self.session(policy)?;
         let mut lock = self.lock()?;
         let mut changed = Vec::new();
-        self.add_one(source, &mut lock, &mut changed, &mut session, 0)?;
-        self.write_lock(&lock)?;
+        self.add_one(source, None, &mut lock, &mut changed, &mut session, 0)?;
         Ok(changed)
     }
 
@@ -361,9 +365,13 @@ impl Store {
             })
     }
 
+    /// Installs one pack and its dependencies, and writes the lock file
+    /// after each, so that it always describes the installed packs.
+    /// `expected` is the name that the pack must have, for dependencies.
     fn add_one(
         &self,
         source: &str,
+        expected: Option<&str>,
         lock: &mut BTreeMap<String, LockEntry>,
         changed: &mut Vec<Installed>,
         session: &mut Session,
@@ -385,6 +393,7 @@ impl Store {
         let mut from_index: Option<IndexEntry> = None;
         let mut entry = if local.is_dir() {
             copy_tree(local, &staging)?;
+            signing::digest(&staging)?;
             let pack = load_pack(&staging)?;
             let absolute = std::fs::canonicalize(local).map_err(io(local))?;
             LockEntry {
@@ -404,6 +413,7 @@ impl Store {
                 url = found.git.clone();
                 from_index = Some(found);
             }
+            check_url(&url)?;
             let tag = choose_tag(&url, &requirement)?;
             git(&[
                 "-c",
@@ -414,12 +424,16 @@ impl Store {
                 "1",
                 "--branch",
                 &tag.0,
+                "--",
                 &url,
                 &staging.display().to_string(),
             ])?;
             let commit = git(&["-C", &staging.display().to_string(), "rev-parse", "HEAD"])?;
             let dot_git = staging.join(".git");
             std::fs::remove_dir_all(&dot_git).map_err(io(&dot_git))?;
+            // Nothing of the clone is read before it is known to hold only
+            // files and directories.
+            signing::digest(&staging)?;
             let pack = load_pack(&staging)?;
             if pack.manifest.version != tag.1 {
                 return Err(StoreError::Other(format!(
@@ -448,6 +462,13 @@ impl Store {
         };
         let pack = load_pack(&staging)?;
         let name = entry.name.clone();
+        if let Some(expected) = expected
+            && expected != name
+        {
+            return Err(StoreError::Other(format!(
+                "a pack depends on {expected}, but {source} holds {name}"
+            )));
+        }
         let digest = signing::digest(&staging)?;
         let signer = signing::verify(&staging)
             .map_err(|error| StoreError::Other(format!("{name} {}: {error}", entry.version)))?;
@@ -478,6 +499,7 @@ impl Store {
             });
         }
         lock.insert(name.clone(), entry);
+        self.write_lock(lock)?;
 
         // Dependencies.
         for (dependency_name, dependency) in &pack.manifest.dependencies {
@@ -499,12 +521,14 @@ impl Store {
                 }
                 (None, None) => format!("{dependency_name}@{requirement}"),
             };
-            let installed = self.add_one(&source, lock, changed, session, depth + 1)?;
-            if installed != *dependency_name {
-                return Err(StoreError::Other(format!(
-                    "{name} depends on {dependency_name}, but its source holds {installed}"
-                )));
-            }
+            self.add_one(
+                &source,
+                Some(dependency_name),
+                lock,
+                changed,
+                session,
+                depth + 1,
+            )?;
         }
         Ok(name)
     }
@@ -523,10 +547,14 @@ impl Store {
         let status = match signer {
             None => SignatureStatus::Unsigned,
             Some(signer) => {
+                // The index's keys count only for a pack that isn't signed
+                // yet, so that whoever changes an entry of the index can't
+                // replace a pack that a key signed with one of their own.
                 let trusted = session.trusted.trusts(name, &signer.key)
-                    || index_keys
-                        .iter()
-                        .any(|key| key.key_data() == signer.key.key_data())
+                    || (previous.is_none()
+                        && index_keys
+                            .iter()
+                            .any(|key| key.key_data() == signer.key.key_data()))
                     || previous == Some(signer.openssh().as_str());
                 if trusted {
                     SignatureStatus::Trusted(signer.fingerprint())
@@ -597,6 +625,12 @@ impl Store {
                 }
                 let signer = signing::verify(&directory).map_err(|error| error.to_string())?;
                 Ok(match signer {
+                    None if entry.signer.is_some() => {
+                        return Err(
+                            "its signature is missing, but it was signed when it was installed"
+                                .to_string(),
+                        );
+                    }
                     None => SignatureStatus::Unsigned,
                     Some(signer)
                         if trusted.trusts(&entry.name, &signer.key)
@@ -654,6 +688,21 @@ impl Store {
     }
 }
 
+/// Checks a Git URL before it goes to git: it can't start with `-`, which
+/// git would read as an option, or contain whitespace or control
+/// characters.
+fn check_url(url: &str) -> Result<(), StoreError> {
+    if url.is_empty()
+        || url.starts_with('-')
+        || url.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(StoreError::Other(format!(
+            "{url:?} isn't a URL of a Git repository"
+        )));
+    }
+    Ok(())
+}
+
 /// Splits a Git source into the URL and the version requirement. A version
 /// such as `1.2.0` means exactly that version.
 fn split_source(source: &str) -> Result<(String, VersionReq), StoreError> {
@@ -675,7 +724,8 @@ fn split_source(source: &str) -> Result<(String, VersionReq), StoreError> {
 /// Returns the tag of the newest version of a repository that meets the
 /// requirement. Tags name versions, with or without a leading `v`.
 fn choose_tag(url: &str, requirement: &VersionReq) -> Result<(String, Version), StoreError> {
-    let output = git(&["ls-remote", "--tags", "--refs", url])?;
+    check_url(url)?;
+    let output = git(&["ls-remote", "--tags", "--refs", "--", url])?;
     let mut best: Option<(String, Version)> = None;
     for line in output.lines() {
         let Some(tag) = line

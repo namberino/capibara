@@ -552,7 +552,7 @@ Capibara records the exact installed versions in a lock file so that results can
 
 Signatures are optional, and use SSH signatures with Ed25519 keys, the format of `ssh-keygen -Y sign`, which Git uses to sign commits. Authors sign with the keys they already have, and GitHub publishes them, so users can see whose key signed a pack. A pack's digest lists the SHA-256 hash of each of its files, and `capibara pack sign` signs it in the namespace `capibara-pack`, so that a signature made for another purpose can't pass for a pack's. Capibara verifies signatures offline, in Rust.
 
-Users decide which keys to trust, for one pack or for every pack, and the shared index lists the keys of the packs it lists. Installation always refuses a signature that doesn't match the pack's files. Once a signed version of a pack is installed, a later version must be signed by the same key or by one that the user trusts, so that someone who takes over a pack's repository can't replace its rules unnoticed. Users can require trusted signatures for every pack.
+Users decide which keys to trust, for one pack or for every pack, and the shared index lists the keys of the packs it lists, which count for a pack's first installation. Installation always refuses a signature that doesn't match the pack's files. Once a signed version of a pack is installed, a later version must be signed by the same key or by one that the user trusts, so that someone who takes over a pack's repository can't replace its rules unnoticed. Users can require trusted signatures for every pack.
 
 #### The shared index
 

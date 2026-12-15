@@ -83,7 +83,7 @@ flowchart TD
     signed -->|"no"| unsigned["Unsigned"]
     signed -->|"yes"| valid{"Matches the files?"}
     valid -->|"no"| refuse["Refuse"]
-    valid -->|"yes"| trusted{"Key trusted, listed in the index, or the installed version's?"}
+    valid -->|"yes"| trusted{"Key trusted, the installed version's, or for a first install, listed in the index?"}
     trusted -->|"yes"| accept["Trusted"]
     trusted -->|"no"| untrusted["Untrusted"]
     unsigned --> previous{"Installed version signed, or signatures required?"}
@@ -97,9 +97,9 @@ The store's file `trusted-keys` lists the keys that the user trusts, each for a 
 
 ## The shared index
 
-The index is a Git repository with `index.toml`, which names the format of the index, and a file in `packs/` for each pack, with its name, description, repository, authors, license, tags, and keys. `capibara index update` replaces the store's copy of the index with a new clone, `capibara index search` lists the packs whose name, description, or tags contain every word, and `capibara pack add NAME@REQUIREMENT` installs a pack from it and trusts the keys that its entry lists. Dependencies without `git` or `path` come from the index too.
+The index is a Git repository with `index.toml`, which names the format of the index, and a file in `packs/` for each pack, with its name, description, repository, authors, license, tags, and keys. `capibara index update` replaces the store's copy of the index with a new clone, `capibara index search` lists the packs whose name, description, or tags contain every word, and `capibara pack add NAME@REQUIREMENT` installs a pack from it, and for a pack that isn't installed yet, trusts the keys that its entry lists. Once a signed version is installed, a change to the entry can't change the key that the pack must be signed with, so that whoever controls the index can't replace a signed pack either. Dependencies without `git` or `path` come from the index too.
 
-`capibara index check` validates a checkout of an index: the format, that each file parses without unknown fields, that each name is a pack name and matches its file, that each repository is an `https://` URL, and that each key is an Ed25519 key. [examples/index](../examples/index) holds the contents of the default index, with a README for authors and a workflow that checks the index and, for a pull request, installs each pack that it adds or changes from the index, lints it, and runs its tests.
+`capibara index check` validates a checkout of an index: the format, that each file parses without unknown fields, that each name is a pack name and matches its file, that each repository is an `https://` URL, or a `file://` URL for an index of local repositories, and that each key is an Ed25519 key. [examples/index](../examples/index) holds the contents of the default index, with a README for authors and a workflow that checks the index and, for a pull request, installs each pack that it adds or changes from the index, lints it, and runs its tests.
 
 ## Plugins
 
@@ -129,6 +129,9 @@ Plugins run with `wasmtime` 51, with only its runtime and its Cranelift compiler
 | Messages | 100 |
 | Queries, and rows of each | 10,000 and 1,000,000 |
 | Calls of the file's functions, and instructions of each | 10,000 and 1,000,000 |
+| Memory that Capibara keeps for the plugin: its facts, the rows of its queries, and the results of its calls | 256 MiB |
+
+Work that Capibara does for a plugin costs fuel too: a read or a row by its size, a query by its join steps, and a call by the instructions it emulates. So the fuel bounds the time that a plugin takes, not only the instructions of its own code.
 
 A plugin that traps, runs out of fuel, or returns an error adds no facts, and the report lists the failure. Plugins run after the fact cache stores the facts of analysis, so the cache never holds facts of plugins, and they run without the recovered program, so they add the same facts whether the facts came from analysis or from the cache.
 
@@ -154,6 +157,14 @@ The exit criterion is that a rule author outside the project can publish a pack 
 
 - The redundancy check found that the importer added a literal that binds the location of a subscope next to the literal that links the subscope to its scope, which binds it already.
 - Installation from a directory followed symbolic links and copied what they pointed to; packs with symbolic links or special files are now refused.
+- An independent review of the milestone's code before it was merged found problems that are now fixed:
+  - The redundancy check treated a bare name, which the compiler makes a string constant, as matching anything; lost the location 0 of file rules when it unfolded them; and took bounds on a variable to hold when the variable could be a string.
+  - The store read a pack's files, and the index's, before it checked them for symbolic links, so a pack could make it read files outside the pack. It now checks first.
+  - Keys that the index lists overrode the key that signed the installed version of a pack. They now count only for a pack that isn't installed yet.
+  - A Git URL of a dependency could start with `-`, which git reads as an option. URLs that do are refused, and URLs follow `--`.
+  - A plugin could make Capibara keep unlimited memory for it, and do unlimited work for little fuel. Memory that Capibara keeps for a plugin is limited, and work that it does costs fuel.
+  - A fact of a plugin with the wrong number of arguments in a snapshot could crash the engine; such facts are left out.
+  - The loader read rules in `.git` directories, which signatures don't cover; it no longer does.
 
 ## Follow-up work
 
