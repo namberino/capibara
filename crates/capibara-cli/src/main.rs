@@ -493,10 +493,23 @@ enum PackCommand {
     /// List the installed packs.
     List,
     /// Check the rules of a pack.
+    ///
+    /// Reports errors, and warnings for rules that may not do what their
+    /// author meant, including redundancy: rules that match exactly where
+    /// another rule matches, clauses that another clause covers, conditions
+    /// that the other conditions imply, and clauses that can never match.
     Lint {
         /// The pack's directory.
         #[arg(default_value = ".")]
         directory: PathBuf,
+        /// Also compare the pack's rules with the rules of the installed
+        /// packs, to find rules that they already have.
+        #[arg(long)]
+        installed: bool,
+        /// Also note rules that match only where another rule matches,
+        /// unless they build on that rule.
+        #[arg(long)]
+        subsumed: bool,
     },
     /// Run the tests of a pack against its snapshots.
     Test {

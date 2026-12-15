@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result, bail};
 use capibara_facts::{read_snapshot, schema};
 use capibara_rules::{
-    CapaFile, Pack, Severity, Store, compile, is_pack_name, load_pack, load_tests, parse_manifest,
-    run,
+    CapaFile, Pack, Severity, Store, check_redundancy, compile, is_pack_name, load_pack,
+    load_tests, parse_manifest, run,
 };
 
 use capibara::{RuleSet, gather_packs};
@@ -55,7 +55,11 @@ pub(crate) fn run_command(args: &PackArgs) -> Result<()> {
                 );
             }
         }
-        PackCommand::Lint { directory } => lint(&store, directory)?,
+        PackCommand::Lint {
+            directory,
+            installed,
+            subsumed,
+        } => lint(&store, directory, *installed, *subsumed)?,
         PackCommand::Test { directory } => test(&store, directory)?,
         PackCommand::ImportCapa {
             rules,
@@ -75,10 +79,18 @@ fn pack_with_dependencies(store: &Store, directory: &Path) -> Result<(Pack, Vec<
     Ok((pack, packs))
 }
 
-fn lint(store: &Store, directory: &Path) -> Result<()> {
-    let (pack, packs) = pack_with_dependencies(store, directory)?;
+fn lint(store: &Store, directory: &Path, installed: bool, subsumed: bool) -> Result<()> {
+    let pack = load_pack(directory)?;
+    let packs = gather_packs(store, &[directory.to_path_buf()], installed)?;
     let sources: Vec<_> = packs.iter().map(Pack::source).collect();
-    let (compiled, diagnostics) = compile(&sources);
+    let (compiled, mut diagnostics) = compile(&sources);
+    if compiled.is_some() {
+        diagnostics.extend(check_redundancy(
+            &sources,
+            &[pack.manifest.name.as_str()],
+            subsumed,
+        ));
+    }
     // Only the pack's own files are its problems.
     let own: Vec<_> = diagnostics
         .iter()
@@ -89,11 +101,16 @@ fn lint(store: &Store, directory: &Path) -> Result<()> {
     for diagnostic in &own {
         println!("{diagnostic}");
     }
-    let errors = own
-        .iter()
-        .filter(|diagnostic| diagnostic.severity == Severity::Error)
-        .count();
-    let warnings = own.len() - errors;
+    let count = |severity| {
+        own.iter()
+            .filter(|diagnostic| diagnostic.severity == severity)
+            .count()
+    };
+    let (errors, warnings, notes) = (
+        count(Severity::Error),
+        count(Severity::Warning),
+        count(Severity::Note),
+    );
     let rules = compiled.as_ref().map_or(0, |compiled| {
         compiled
             .rules
@@ -103,15 +120,34 @@ fn lint(store: &Store, directory: &Path) -> Result<()> {
     });
     if errors > 0 || compiled.is_none() {
         bail!(
-            "{} has {errors} errors and {warnings} warnings",
-            pack.manifest.name
+            "{} has {} and {}",
+            pack.manifest.name,
+            plural(errors, "error"),
+            plural(warnings, "warning")
         );
     }
+    let notes = if notes > 0 {
+        format!(", {}", plural(notes, "note"))
+    } else {
+        String::new()
+    };
     println!(
-        "{} {}: {rules} rules, {warnings} warnings.",
-        pack.manifest.name, pack.manifest.version
+        "{} {}: {}, {}{notes}.",
+        pack.manifest.name,
+        pack.manifest.version,
+        plural(rules, "rule"),
+        plural(warnings, "warning")
     );
     Ok(())
+}
+
+/// Writes a count with a word, in the plural unless the count is one.
+fn plural(count: usize, word: &str) -> String {
+    if count == 1 {
+        format!("1 {word}")
+    } else {
+        format!("{count} {word}s")
+    }
 }
 
 fn test(store: &Store, directory: &Path) -> Result<()> {

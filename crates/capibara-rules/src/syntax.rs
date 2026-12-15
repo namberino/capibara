@@ -373,6 +373,52 @@ impl Literal {
     }
 }
 
+impl fmt::Display for Atom {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}(", self.predicate)?;
+        for (index, term) in self.terms.iter().enumerate() {
+            if index > 0 {
+                f.write_str(", ")?;
+            }
+            write!(f, "{term}")?;
+        }
+        f.write_str(")")?;
+        match self.sources.as_slice() {
+            [] => Ok(()),
+            [source] => write!(f, " from {source}"),
+            sources => write!(f, " from [{}]", sources.join(", ")),
+        }
+    }
+}
+
+impl fmt::Display for Literal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Literal::Positive(atom) => write!(f, "{atom}"),
+            Literal::Negative(atom) => write!(f, "not {atom}"),
+            Literal::Compare {
+                left, op, right, ..
+            } => write!(f, "{left} {op} {right}"),
+            Literal::Count {
+                variables,
+                body,
+                op,
+                bound,
+                ..
+            } => {
+                write!(f, "count({}; ", variables.join(", "))?;
+                for (index, literal) in body.iter().enumerate() {
+                    if index > 0 {
+                        f.write_str(", ")?;
+                    }
+                    write!(f, "{literal}")?;
+                }
+                write!(f, ") {op} {bound}")
+            }
+        }
+    }
+}
+
 /// A clause: a head that holds when the body does.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Clause {

@@ -6,6 +6,7 @@ use std::fmt;
 use capibara_engine::{self as engine, Database, Program, RelationId, RelationInfo};
 use capibara_facts::{Type, schema};
 
+use crate::redundancy::{self, Logic, LogicClause, LogicLiteral, LogicRule, Pred, Resolved};
 use crate::syntax::{
     Atom, Clause, Comparison, Literal, MetaValue, Position, RuleDef, RuleFile, Term, parse,
     parse_query,
@@ -14,6 +15,8 @@ use crate::syntax::{
 /// How serious a problem in a rule is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
+    /// Information about a rule that may help its author.
+    Note,
     /// The rule works, but may not do what its author meant.
     Warning,
     /// The rule can't be used.
@@ -36,6 +39,7 @@ pub struct Diagnostic {
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let severity = match self.severity {
+            Severity::Note => "note",
             Severity::Warning => "warning",
             Severity::Error => "error",
         };
@@ -285,7 +289,7 @@ pub fn compile_query(
         },
         body,
     };
-    let (compiled, diagnostics) = compile_with(packs, Some(&clause));
+    let (compiled, diagnostics) = compile_with(packs, Some(&clause), None);
     let compiled = compiled.map(|(compiled, relation)| {
         let (relation, types) = relation.expect("a query has a relation");
         let needed = compiled.needed_by([relation]);
@@ -444,8 +448,34 @@ const QUERY_KEY: &str = "::query";
 /// Checks and compiles the rules of a set of packs. Returns the compiled
 /// rules if there are no errors, and every diagnostic.
 pub fn compile(packs: &[PackSource]) -> (Option<Compiled>, Vec<Diagnostic>) {
-    let (compiled, diagnostics) = compile_with(packs, None);
+    let (compiled, diagnostics) = compile_with(packs, None, None);
     (compiled.map(|(compiled, _)| compiled), diagnostics)
+}
+
+/// Checks the rules of the packs named in `report` for redundancy, against
+/// each other and against the rules of the other packs: rules that match
+/// exactly where another rule matches, clauses that another clause of the
+/// same rule or helper predicate covers, conditions that the other
+/// conditions of their clause imply, and clauses that can never match.
+/// These are warnings. With `subsumed`, also returns notes for rules that
+/// match only where another rule matches, unless they build on it.
+///
+/// The check is sound: what it reports is redundant. It treats recursive
+/// predicates and the derived predicates of the schema by name, so it can
+/// miss redundancy that involves them. It returns nothing if the rules
+/// have errors, which [`compile`] reports.
+pub fn check_redundancy(packs: &[PackSource], report: &[&str], subsumed: bool) -> Vec<Diagnostic> {
+    let mut logic = Logic::default();
+    let (compiled, _) = compile_with(packs, None, Some(&mut logic));
+    if compiled.is_none() {
+        return Vec::new();
+    }
+    let report = report.iter().map(|name| name.to_string()).collect();
+    let mut diagnostics = redundancy::analyze(&logic, &report, subsumed);
+    diagnostics
+        .sort_by(|a, b| (&a.file, a.position, &a.message).cmp(&(&b.file, b.position, &b.message)));
+    diagnostics.dedup();
+    diagnostics
 }
 
 /// The relation of an ad hoc query and the types of its arguments.
@@ -456,6 +486,7 @@ type QueryRelation = (RelationId, Vec<Option<Type>>);
 fn compile_with(
     packs: &[PackSource],
     query: Option<&Clause>,
+    logic: Option<&mut Logic>,
 ) -> (Option<(Compiled, Option<QueryRelation>)>, Vec<Diagnostic>) {
     let mut diagnostics = Vec::new();
     let error = |file: &str, position: Position, message: String| Diagnostic {
@@ -926,6 +957,9 @@ fn compile_with(
     {
         return (None, diagnostics);
     }
+    if let Some(logic) = logic {
+        *logic = build_logic(&units, &resolver, &rules, &rule_definitions, &predicates);
+    }
     (
         Some((
             Compiled {
@@ -944,6 +978,104 @@ fn compile_with(
         )),
         diagnostics,
     )
+}
+
+/// Resolves the clauses of helper predicates and rules for the redundancy
+/// check.
+fn build_logic(
+    units: &[Unit],
+    resolver: &Resolver,
+    rules: &[CompiledRule],
+    definitions: &[(&str, &RuleDef)],
+    predicates: &HashMap<String, PredicateEntry>,
+) -> Logic {
+    let mut logic = Logic {
+        defined: predicates
+            .values()
+            .filter(|entry| matches!(entry.kind, Kind::Helper | Kind::Rule))
+            .map(|entry| entry.relation)
+            .collect(),
+        ..Logic::default()
+    };
+    for (rule, (file, definition)) in rules.iter().zip(definitions) {
+        logic.rules.push(LogicRule {
+            name: rule.name.clone(),
+            pack: rule.pack.clone(),
+            scope: rule.scope,
+            relation: rule.relation,
+            file: file.to_string(),
+            position: definition.position,
+        });
+    }
+    let mut numbers: HashMap<RelationId, usize> = HashMap::new();
+    for unit in units
+        .iter()
+        .filter(|unit| !unit.query && !unit.pack.is_empty())
+    {
+        let number = numbers.entry(unit.head).or_default();
+        *number += 1;
+        let Some(body) = resolve_body(resolver, unit, &unit.clause.body) else {
+            continue;
+        };
+        logic.clauses.push(LogicClause {
+            head: unit.head,
+            head_terms: unit.clause.head.terms.clone(),
+            body,
+            file: unit.file.to_string(),
+            position: unit.clause.head.position,
+            pack: unit.pack.to_string(),
+            owner: match unit.rule {
+                Some(index) => format!("rule {}", rules[index].name),
+                None => unit.clause.head.predicate.clone(),
+            },
+            number: *number,
+        });
+    }
+    logic
+}
+
+fn resolve_body(resolver: &Resolver, unit: &Unit, body: &[Literal]) -> Option<Vec<LogicLiteral>> {
+    body.iter()
+        .map(|literal| {
+            let resolved = match literal {
+                Literal::Positive(atom) | Literal::Negative(atom) => {
+                    let (target, skip) = resolver.resolve(unit, atom).ok()?;
+                    Resolved::Atom {
+                        pred: match target {
+                            Target::Relation(relation, _) => Pred::Relation(relation),
+                            Target::Builtin(name) => Pred::Builtin(name),
+                        },
+                        terms: atom.terms[skip..].to_vec(),
+                        negated: matches!(literal, Literal::Negative(_)),
+                    }
+                }
+                Literal::Compare {
+                    left, op, right, ..
+                } => Resolved::Compare {
+                    left: left.clone(),
+                    op: *op,
+                    right: right.clone(),
+                },
+                Literal::Count {
+                    variables,
+                    body,
+                    op,
+                    bound,
+                    ..
+                } => Resolved::Count {
+                    counted: variables.clone(),
+                    body: resolve_body(resolver, unit, body)?,
+                    op: *op,
+                    bound: bound.clone(),
+                },
+            };
+            Some(LogicLiteral {
+                literal: resolved,
+                position: literal.position(),
+                text: literal.to_string(),
+            })
+        })
+        .collect()
 }
 
 /// Adds a relation for a predicate.

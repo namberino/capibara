@@ -309,6 +309,78 @@ fn pack_lint_reports_errors() {
     );
 }
 
+/// Writes a pack with one rule file to a directory.
+fn write_pack(directory: &std::path::Path, name: &str, rules: &str) {
+    std::fs::create_dir_all(directory.join("rules")).unwrap();
+    std::fs::write(
+        directory.join("pack.toml"),
+        format!("[pack]\nname = \"{name}\"\nversion = \"0.1.0\"\nschema = \"^1.0\"\n"),
+    )
+    .unwrap();
+    std::fs::write(directory.join(format!("rules/{name}.rule")), rules).unwrap();
+}
+
+#[test]
+fn pack_lint_reports_redundancy() {
+    let scratch = Scratch::new("redundant-pack");
+    let theirs = scratch.0.join("theirs");
+    let mine = scratch.0.join("mine");
+    let home = scratch.0.join("home");
+    write_pack(
+        &theirs,
+        "theirs",
+        "rule send {\n  meta { name = \"send data\" scope = function }\n  match(F) :- call_api(S, _, \"send\"), in_function(S, F).\n}\n",
+    );
+    write_pack(
+        &mine,
+        "mine",
+        "rule transmit {\n  meta { name = \"transmit data\" scope = function }\n  match(F) :- in_function(S, F), call_api(S, _, \"send\").\n}\n\
+         rule transmit_to {\n  meta { name = \"transmit data to a port\" scope = function }\n  match(F) :- in_function(S, F), call_api(S, _, \"send\"), arg(S, 1, _), call_api(S, _, _).\n}\n",
+    );
+    let lint = |extra: &[&str]| {
+        let mut args = vec!["pack", "lint", "--home", home.to_str().unwrap()];
+        args.extend(extra);
+        args.push(mine.to_str().unwrap());
+        let output = capibara(&args);
+        assert!(output.status.success(), "{}", stdout(&output));
+        stdout(&output)
+    };
+
+    // Warnings don't fail the lint.
+    let text = lint(&[]);
+    assert!(
+        text.contains(
+            "mine.rule:7:72: warning: the condition call_api(S, _, _) is redundant: the other conditions of the clause imply it"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("mine 0.1.0: 2 rules, 1 warning."), "{text}");
+
+    // Notes for rules that match only where another matches.
+    let text = lint(&["--subsumed"]);
+    assert!(
+        text.contains("mine.rule:5:1: note: rule mine.transmit_to matches only where rule mine.transmit matches"),
+        "{text}"
+    );
+    assert!(text.contains("1 warning, 1 note."), "{text}");
+
+    // Rules that an installed pack already has.
+    let output = capibara(&[
+        "pack",
+        "add",
+        "--home",
+        home.to_str().unwrap(),
+        theirs.to_str().unwrap(),
+    ]);
+    assert!(output.status.success(), "{}", stdout(&output));
+    assert!(!lint(&[]).contains("theirs.send"));
+    let text = lint(&["--installed"]);
+    assert!(
+        text.contains("mine.rule:1:1: warning: rule mine.transmit matches exactly where rule theirs.send matches, so one of them is redundant"),
+        "{text}"
+    );
+}
+
 #[test]
 fn installs_packs_and_uses_them() {
     capibara_testdata::require!();
