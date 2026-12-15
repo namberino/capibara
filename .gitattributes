@@ -1,2 +1,5 @@
+# Check out text files with LF line endings on every system, so that Linux
+# and Windows builds read the same bytes.
+* text=auto eol=lf
 third_party/** linguist-vendored
 testdata/bin/** binary
