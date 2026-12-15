@@ -243,6 +243,9 @@ enum Node {
     Not(Box<Node>),
     AtLeast(u64, Vec<Node>),
     Subscope(Scope, Box<Node>),
+    /// The features of one call to an API, which capa sees in dynamic
+    /// analysis: its arguments are numbers and strings.
+    Call(Box<Node>),
     Count(Feature, Bound),
     CountBlocks(Bound),
     Feature(Feature),
@@ -501,7 +504,8 @@ fn parse_statement(value: &Yaml, com: &ComNames) -> Result<Node, String> {
             Scope::Function,
             Box::new(Node::And(parse_children(value, com)?)),
         )),
-        "call" | "span of calls" | "thread" | "process" => Ok(Node::Unsupported(format!(
+        "call" => Ok(Node::Call(Box::new(Node::And(parse_children(value, com)?)))),
+        "span of calls" | "thread" | "process" => Ok(Node::Unsupported(format!(
             "{key} is a dynamic analysis scope"
         ))),
         _ => {
@@ -828,6 +832,9 @@ struct Translator<'a> {
     notes: BTreeSet<String>,
     next_variable: usize,
     next_helper: usize,
+    /// True inside a `call` block, where numbers and strings are the
+    /// arguments of the call.
+    in_call: bool,
 }
 
 impl Translator<'_> {
@@ -1016,6 +1023,7 @@ impl Translator<'_> {
             Node::Subscope(inner_scope, child) => {
                 self.subscope(*inner_scope, child, scope, location)
             }
+            Node::Call(child) => self.call(child, scope, location),
             Node::Count(feature, bound) => self.count(feature, *bound, scope, location),
             Node::CountBlocks(bound) => {
                 if scope != Scope::Function {
@@ -1060,6 +1068,88 @@ impl Translator<'_> {
         };
         let body = self.node(child, inner_scope, &inner);
         self.linked(body, link)
+    }
+
+    /// Translates a `call` block, which capa matches in dynamic analysis
+    /// against one call to an API and its arguments. Statically, it holds
+    /// at a call site whose arguments, as the data flow finds them, have
+    /// the numbers and point to the strings of the block.
+    fn call(&mut self, child: &Node, scope: Scope, location: &str) -> Dnf {
+        if self.in_call {
+            return self.node(child, scope, location);
+        }
+        let (site, link) = match scope {
+            Scope::Instruction => (location.to_string(), None),
+            Scope::Block => {
+                let site = self.variable();
+                let link = format!("in_block({site}, {location})");
+                (site, Some(link))
+            }
+            Scope::Function => {
+                let site = self.variable();
+                let link = format!("in_function({site}, {location})");
+                (site, Some(link))
+            }
+            Scope::File => {
+                let site = self.variable();
+                let link = format!("insn({site}, _)");
+                (site, Some(link))
+            }
+        };
+        self.in_call = true;
+        let body = self.node(child, Scope::Instruction, &site);
+        self.in_call = false;
+        match link {
+            Some(link) => self.linked(body, link),
+            None => body,
+        }
+    }
+
+    /// Translates a number or a string of a `call` block: an argument of
+    /// the call at `site` with that value, or that points to a string that
+    /// matches. Returns None for features that aren't arguments.
+    fn call_feature(&mut self, feature: &Feature, site: &str) -> Option<Dnf> {
+        let argument = |translator: &mut Translator| {
+            let value = translator.variable();
+            (
+                value.clone(),
+                Lit {
+                    text: format!("arg({site}, _, {value})"),
+                    late: false,
+                },
+            )
+        };
+        let lit = |text: String| Lit { text, late: false };
+        let conj = |lits: Vec<Lit>| Conj { lits, binds: true };
+        let dnf = match feature {
+            Feature::Number(None, value) => number_values(*value)
+                .into_iter()
+                .map(|number| {
+                    let (value, arg) = argument(self);
+                    conj(vec![arg, lit(format!("const({value}, {})", int(number)))])
+                })
+                .collect(),
+            Feature::String(_) | Feature::Substring(_) | Feature::Regex(_) => {
+                let (value, arg) = argument(self);
+                let address = self.variable();
+                let text = self.variable();
+                let test = match feature {
+                    Feature::String(expected) => format!("{text} = {}", quote(expected)),
+                    Feature::Substring(part) => format!("contains({text}, {})", quote(part)),
+                    Feature::Regex(pattern) => format!("regex({text}, {})", quote(pattern)),
+                    _ => unreachable!(),
+                };
+                vec![conj(vec![
+                    arg,
+                    lit(format!("const({value}, {address})")),
+                    lit(format!("string({address}, {text}, _)")),
+                    lit(test),
+                ])]
+            }
+            Feature::Api(_) | Feature::Match(_) => return None,
+            other => self.never(format!("{other:?} in a call")),
+        };
+        Some(dnf)
     }
 
     /// Translates a feature that occurs at instructions, at the instruction
@@ -1233,6 +1323,12 @@ impl Translator<'_> {
             }
             Feature::Match(name) => return self.reference(name, scope, location),
             _ => {}
+        }
+        if self.in_call
+            && scope == Scope::Instruction
+            && let Some(dnf) = self.call_feature(feature, location)
+        {
+            return dnf;
         }
         if let Some(dnf) = self.block_or_function_feature(feature, scope, location) {
             return dnf;
@@ -1718,6 +1814,7 @@ fn translate(
         notes: BTreeSet::new(),
         next_variable: 0,
         next_helper: 0,
+        in_call: false,
     };
     let location = location_variable(rule.scope);
     let dnf = translator.node(&rule.features, rule.scope, location);

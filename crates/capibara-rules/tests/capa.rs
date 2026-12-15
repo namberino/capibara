@@ -591,3 +591,84 @@ fn counts_file_characteristics() {
         "{text}"
     );
 }
+
+#[test]
+fn translates_calls_into_arguments() {
+    let rule = |file_name: &str, name: &str, call: &str| {
+        file(
+            file_name,
+            &format!(
+                "rule:\n  meta:\n    name: {name}\n    scopes:\n      static: function\n      dynamic: call\n  features:\n    - or:\n      - call:\n{call}"
+            ),
+        )
+    };
+    let files = [
+        rule(
+            "rwx.yml",
+            "allocate RWX memory",
+            "        - and:\n          - api: kernel32.VirtualAlloc\n          - number: 0x40 = PAGE_EXECUTE_READWRITE\n",
+        ),
+        rule(
+            "rw.yml",
+            "allocate RW memory",
+            "        - and:\n          - api: kernel32.VirtualAlloc\n          - number: 0x4 = PAGE_READWRITE\n",
+        ),
+        rule(
+            "resolve.yml",
+            "resolve GetTickCount",
+            "        - and:\n          - api: GetProcAddress\n          - string: GetTickCount\n",
+        ),
+        rule(
+            "load.yml",
+            "load kernel32",
+            "        - and:\n          - api: LoadLibrary\n          - string: /KERNEL32\\.DLL$/i\n",
+        ),
+        rule(
+            "offset.yml",
+            "read a field",
+            "        - and:\n          - api: ReadFile\n          - offset: 0x10\n",
+        ),
+    ];
+    let imported = import_capa(&files, "capa");
+    // An offset isn't an argument, so the last rule can never match.
+    assert_eq!(imported.skipped.len(), 1, "{:?}", imported.skipped);
+    assert!(
+        imported.skipped[0].1.contains("in a call"),
+        "{:?}",
+        imported.skipped
+    );
+    let text = &imported.files[0].1;
+    assert!(text.contains("arg(") && text.contains("const("), "{text}");
+    let source = PackSource {
+        name: "capa".into(),
+        files: imported
+            .files
+            .iter()
+            .map(|(path, text)| (path.display().to_string(), text.clone()))
+            .collect(),
+    };
+    let (compiled, diagnostics) = compile(&[source]);
+    let compiled = compiled.unwrap_or_else(|| panic!("{diagnostics:?}"));
+    // The test program calls VirtualAlloc with PAGE_EXECUTE_READWRITE,
+    // GetProcAddress with "GetTickCount", and LoadLibraryA with
+    // "kernel32.dll".
+    let result = run(
+        &compiled,
+        &snapshot("features-pe-x86_64.cfacts"),
+        DEFAULT_BUDGET,
+    )
+    .unwrap();
+    let matched: BTreeSet<&str> = result
+        .matches
+        .iter()
+        .map(|found| compiled.rules[found.rule].name.as_str())
+        .collect();
+    assert_eq!(
+        matched,
+        BTreeSet::from([
+            "capa.allocate_rwx_memory",
+            "capa.load_kernel32",
+            "capa.resolve_gettickcount"
+        ])
+    );
+}
