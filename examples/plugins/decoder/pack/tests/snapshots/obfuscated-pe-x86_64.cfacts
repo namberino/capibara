@@ -1,0 +1,2606 @@
+# Capibara fact snapshot
+# capibara: 0.1.0
+# schema: 1.0.0
+# sha256: 377f3aefda18449b6310bdf2bcc02b75dfbf961c39b30cfff69cfe4b399a55b7
+arg(0x140001197, 0, 0x4375ad5daecbdd4a).
+arg(0x1400011e6, 0, 0x4cd312f210eb30c3).
+arg(0x1400011e6, 1, 0x68c6ae3307ea79e7).
+arg(0x140001402, 1, 0x23ec8c7758acfc6e).
+arg(0x14000141d, 0, 0xf1278c2baf1dbc1) from api_hashing.
+arg(0x14000141d, 1, 0x6230dc0e7f6b7f6) from api_hashing.
+arg(0x14000141d, 2, 0x7017b1b9b00291a0) from api_hashing.
+arg(0x14000141d, 3, 0x7f95153e357a36b0) from api_hashing.
+arg(0x14000142e, 1, 0x6c92d3aa0ec37ae1).
+arg(0x14000149e, 0, 0x42579c8b282ebfb4).
+arg(0x14000149e, 1, 0x71baaea59c19f619).
+arg(0x14000149e, 2, 0x434284180bb2f6e8).
+arg(0x1400014ad, 1, 0x660ade621ff41af0).
+arg(0x1400014e9, 0, 0x42579c8b282ebfb4) from api_hashing.
+arg(0x1400014e9, 1, 0x5536a11e4003deca) from api_hashing.
+arg(0x1400014e9, 2, 0x3aecbabd06addfb) from api_hashing.
+arg(0x1400014e9, 3, 0x743168274af338eb) from api_hashing.
+arg(0x1400014e9, 4, 0x26be7690af9cff98) from api_hashing.
+arg(0x1400014e9, 5, 0x1741130c2a255a88) from api_hashing.
+arg(0x1400014e9, 8, 0x16d4c02e5a9b193c) from api_hashing.
+arg(0x1400014e9, 9, 0x50fc9d723dce5684) from api_hashing.
+arg(0x140001521, 0, 0xb9aaa6d842355a3).
+arg(0x140001521, 1, 0x5a235cc897e8b3a7).
+arg(0x140001521, 2, 0x4aa5f94412711e96).
+arg(0x140001530, 1, 0x6502139d58cf329).
+arg(0x140001538, 0, 0xb9aaa6d842355a3) from api_hashing.
+arg(0x140001552, 0, 0x2af1dfb70d99f519).
+arg(0x140001552, 1, 0x321a3ad1c2d09bf6).
+arg(0x140001552, 2, 0x41979e5648483107).
+arg(0x14000156c, 0, 0x1d84a891bfca59d0).
+arg(0x14000156c, 1, 0x3949cc1b5dcdebf).
+arg(0x14000156c, 2, 0x551c72342575ff8e).
+arg(0x14000157e, 0, 0x1d765cc62f3f1adc).
+arg(0x14000157e, 1, 0x2af1dfb70d99f519).
+arg(0x14000158a, 0, 0x1d765cc62f3f1adc).
+arg(0x14000158a, 1, 0x1d84a891bfca59d0).
+arg(0x1400015a8, 0, 0x4538844d52eafc58).
+arg(0x1400015a8, 1, 0x5b6af5cc846872c5).
+arg(0x1400015a8, 2, 0x2cf2cb3ef4017394).
+arg(0x1400015d1, 0, 0x2c33dbf7fe7774f) from runtime_imports.
+arg(0x1400015d1, 1, 0x4538844d52eafc58) from runtime_imports.
+arg(0x1400015d1, 2, 0x63c876b674f81d2e) from runtime_imports.
+arg(0x1400015d1, 3, 0x544b1331ef80781e) from runtime_imports.
+arg(0x1400015d1, 4, 0x773b72a8e25475dc) from runtime_imports.
+arg(0x1400015ec, 0, 0x1be40873d1c75b48).
+arg(0x1400015ec, 1, 0x431a0ec67b22feff).
+arg(0x1400015ec, 2, 0x14a1e438eabbffce).
+arg(0x140001613, 1, 0x2187e3e83e2130d8) from runtime_imports.
+arg(0x140001613, 2, 0x3105476cc398d5e9) from runtime_imports.
+arg(0x140001613, 3, 0x4082aaf149107af9) from runtime_imports.
+arg(0x140001613, 4, 0x1be40873d1c75b48) from runtime_imports.
+arg(0x140001613, 5, 0x5f7d71fa53ffb51a) from runtime_imports.
+arg(0x14000167c, 0, 0xef62bd9ce845dc4).
+arg(0x14000168a, 0, 0x2d673ef7fc4ed6eb).
+arg(0x14000168a, 1, 0x5365c19e6436f1f8).
+arg(0x1400016ba, 0, 0x10a61904aee81add).
+arg(0x1400016ba, 1, 0x53d50020a33b70f).
+arg(0x1400016ba, 2, 0x56c5257479ccb7de).
+arg(0x1400016c9, 0, 0x4ed8f4a4716d54dc) from runtime_imports.
+arg(0x1400016c9, 1, 0x3f5b911febf5bfcc) from runtime_imports.
+arg(0x1400016c9, 2, 0x10a61904aee81add) from runtime_imports.
+arg(0x1400017ba, 0, 0x1358456153eaf535).
+arg(0x1400017d4, 0, 0x1e228b7455cc1dbc).
+arg(0x1400017fb, 0, 0x5e331fbd845b51f4).
+arg(0x140001815, 0, 0x643fb547175371b1).
+arg(0x14000182b, 0, 0xe7e9717c31f58be).
+block(0x140001000, 0x140001000).
+block(0x140001010, 0x140001010).
+block(0x140001020, 0x140001010).
+block(0x14000102b, 0x140001010).
+block(0x140001032, 0x140001010).
+block(0x140001040, 0x140001010).
+block(0x14000108c, 0x140001010).
+block(0x140001091, 0x140001010).
+block(0x1400010b1, 0x140001010).
+block(0x1400010c0, 0x1400010c0).
+block(0x1400010c7, 0x1400010c0).
+block(0x1400010d0, 0x1400010c0).
+block(0x1400010e2, 0x1400010c0).
+block(0x1400010e3, 0x1400010c0).
+block(0x1400010f0, 0x1400010f0).
+block(0x140001110, 0x1400010f0).
+block(0x140001118, 0x1400010f0).
+block(0x140001125, 0x1400010f0).
+block(0x140001129, 0x1400010f0).
+block(0x140001140, 0x140001140).
+block(0x140001154, 0x140001140).
+block(0x14000116a, 0x140001140).
+block(0x140001190, 0x140001140).
+block(0x1400011a0, 0x140001140).
+block(0x1400011a8, 0x140001140).
+block(0x1400011aa, 0x140001140).
+block(0x1400011ba, 0x140001140).
+block(0x1400011d0, 0x1400011d0).
+block(0x1400011f0, 0x1400011f0).
+block(0x14000120b, 0x1400011f0).
+block(0x140001229, 0x1400011f0).
+block(0x140001231, 0x1400011f0).
+block(0x140001237, 0x1400011f0).
+block(0x14000123f, 0x1400011f0).
+block(0x140001280, 0x1400011f0).
+block(0x1400012bf, 0x1400011f0).
+block(0x1400012c8, 0x1400011f0).
+block(0x1400012ce, 0x1400011f0).
+block(0x140001310, 0x1400011f0).
+block(0x140001335, 0x1400011f0).
+block(0x14000133e, 0x1400011f0).
+block(0x14000134a, 0x1400011f0).
+block(0x140001360, 0x1400011f0).
+block(0x140001377, 0x1400011f0).
+block(0x140001380, 0x1400011f0).
+block(0x140001390, 0x1400011f0).
+block(0x1400013df, 0x1400011f0).
+block(0x1400013f0, 0x1400013f0).
+block(0x140001420, 0x140001420).
+block(0x140001440, 0x140001440).
+block(0x140001500, 0x140001500).
+block(0x1400015d7, 0x140001500).
+block(0x140001615, 0x140001500).
+block(0x140001630, 0x140001630).
+block(0x1400016a0, 0x1400016a0).
+block(0x1400016e0, 0x1400016e0).
+block(0x1400016e7, 0x1400016e0).
+block(0x1400016f0, 0x1400016e0).
+block(0x140001703, 0x1400016e0).
+block(0x140001705, 0x1400016e0).
+block(0x140001707, 0x1400016e0).
+block(0x140001720, 0x140001720).
+block(0x1400017ca, 0x140001720).
+block(0x1400017cf, 0x140001720).
+block(0x1400017e0, 0x1400017e0).
+block(0x1400017ed, 0x1400017e0).
+block(0x1400017f6, 0x1400017e0).
+block(0x140001801, 0x1400017e0).
+block_characteristic(0x140001040, "tight_loop").
+block_characteristic(0x1400010d0, "tight_loop").
+block_characteristic(0x140001280, "tight_loop").
+block_characteristic(0x140001310, "tight_loop").
+block_characteristic(0x140001360, "tight_loop").
+block_characteristic(0x140001390, "tight_loop").
+block_characteristic(0x140001630, "stack_string").
+block_characteristic(0x1400016f0, "tight_loop").
+block_characteristic(0x140001720, "stack_string").
+branch_bias(0x14000101a, 31).
+branch_bias(0x140001029, 0xf4221).
+branch_bias(0x14000108a, 0xf4189).
+branch_bias(0x14000108f, 0x7a120).
+branch_bias(0x1400010c5, 3906).
+branch_bias(0x1400010e0, 0xf32fe).
+branch_bias(0x140001116, 183).
+branch_bias(0x140001123, 0xf4189).
+branch_bias(0x140001152, 1).
+branch_bias(0x140001168, 1).
+branch_bias(0x14000119e, 183).
+branch_bias(0x1400011a6, 0xf4189).
+branch_bias(0x140001205, 1).
+branch_bias(0x140001227, 0xf4189).
+branch_bias(0x140001235, 0xf4189).
+branch_bias(0x1400012bd, 0xf4189).
+branch_bias(0x1400012c2, 0x7a12).
+branch_bias(0x1400012cc, 0x1e848).
+branch_bias(0x140001333, 0xf4189).
+branch_bias(0x140001338, 0x36991).
+branch_bias(0x140001348, 0x3d090).
+branch_bias(0x140001375, 0xf4240).
+branch_bias(0x14000137e, 183).
+branch_bias(0x1400013dd, 0xf4189).
+branch_bias(0x1400015d5, 0xf423f).
+branch_bias(0x1400016e5, 3906).
+branch_bias(0x140001701, 0xf32fe).
+branch_bias(0x1400017c8, 1).
+branch_bias(0x1400017eb, 0xf423f).
+branch_bias(0x1400017f4, 1).
+bytes(0x140002000, "1961000d2c300713030e20041206340a0b1b050f0f1d115f170b11753b3f2a3c2e3653534c07080966083e3b122e3a0e2a071a211d2767083e3b0e3b2b36000e1601201e26680000000000000000000009343a29293e12043e2e0d0614081b060c1f303a0701141e0500283603050a1c140f2a180c0ce9eeecdfd6f0e8870000").
+bytes(0x14000201c, "3b3f2a3c2e3653534c07080966083e3b122e3a0e2a071a211d2767083e3b0e3b2b36000e1601201e26680000000000000000000009343a29293e12043e2e0d0614081b060c1f303a0701141e0500283603050a1c140f2a180c0ce9eeecdfd6f0e8870000393a2c343c3e12004f170116124a051c1e0e146d0000000000000000").
+bytes(0x140002029, "083e3b122e3a0e2a071a211d2767083e3b0e3b2b36000e1601201e26680000000000000000000009343a29293e12043e2e0d0614081b060c1f303a0701141e0500283603050a1c140f2a180c0ce9eeecdfd6f0e8870000393a2c343c3e12004f170116124a051c1e0e146d000000000000000000000000101010101010101010").
+bytes(0x140002037, "083e3b0e3b2b36000e1601201e26680000000000000000000009343a29293e12043e2e0d0614081b060c1f303a0701141e0500283603050a1c140f2a180c0ce9eeecdfd6f0e8870000393a2c343c3e12004f170116124a051c1e0e146d0000000000000000000000001010101010101010101010101010101000010203040506").
+bytes(0x140002050, "09343a29293e12043e2e0d0614081b060c1f303a0701141e0500283603050a1c140f2a180c0ce9eeecdfd6f0e8870000393a2c343c3e12004f170116124a051c1e0e146d00000000000000000000000010101010101010101010101010101010000102030405060708090a0b0c0d0e0f20202020202020202020202020202020").
+bytes(0x140002080, "393a2c343c3e12004f170116124a051c1e0e146d00000000000000000000000010101010101010101010101010101010000102030405060708090a0b0c0d0e0f2020202020202020202020202020202000010203000000000000000000000000040404040000000000000000000000006361706962617261006b65726e656c33").
+bytes(0x1400020a0, "10101010101010101010101010101010000102030405060708090a0b0c0d0e0f2020202020202020202020202020202000010203000000000000000000000000040404040000000000000000000000006361706962617261006b65726e656c33322e646c6c00000000000000a872dcbc00000000100000000000000000000000").
+bytes(0x1400020b0, "000102030405060708090a0b0c0d0e0f2020202020202020202020202020202000010203000000000000000000000000040404040000000000000000000000006361706962617261006b65726e656c33322e646c6c00000000000000a872dcbc0000000010000000000000000000000000000000502100000000000000000000").
+bytes(0x1400020d0, "00010203000000000000000000000000040404040000000000000000000000006361706962617261006b65726e656c33322e646c6c00000000000000a872dcbc0000000010000000000000000000000000000000502100000000000000000000c421000070210000000000000000000000000000000000000000000000000000").
+bytes(0x1400020e0, "040404040000000000000000000000006361706962617261006b65726e656c33322e646c6c00000000000000a872dcbc0000000010000000000000000000000000000000502100000000000000000000c42100007021000000000000000000000000000000000000000000000000000090210000000000009e21000000000000").
+bytes(0x140002170, "90210000000000009e21000000000000b221000000000000000000000000000000004578697450726f636573730000004765744d6f64756c6548616e646c65410000000047657450726f634164647265737300006b65726e656c33322e646c6c00").
+bytes(0x140002178, "9e21000000000000b221000000000000000000000000000000004578697450726f636573730000004765744d6f64756c6548616e646c65410000000047657450726f634164647265737300006b65726e656c33322e646c6c00").
+bytes(0x140002180, "b221000000000000000000000000000000004578697450726f636573730000004765744d6f64756c6548616e646c65410000000047657450726f634164647265737300006b65726e656c33322e646c6c00").
+bytes(0x140003000, "5a00000000000000000000000000000000000000").
+bytes(0x140003008, "000000000000000000000000").
+bytes(0x140003010, "00000000").
+call(0x1400010fb, 0x140001000).
+call(0x14000111c, 0x140001010).
+call(0x140001197, 0x1400010c0).
+call(0x1400011d7, 0x1400010f0).
+call(0x1400011e6, 0x140001140).
+call(0x140001402, 0x1400011d0).
+call(0x14000142e, 0x1400011d0).
+call(0x14000149e, 0x1400011f0).
+call(0x1400014ad, 0x1400011d0).
+call(0x140001521, 0x1400011f0).
+call(0x140001530, 0x1400011d0).
+call(0x140001552, 0x1400011f0).
+call(0x14000156c, 0x1400011f0).
+call(0x1400015a8, 0x1400011f0).
+call(0x1400015ec, 0x1400011f0).
+call(0x1400016ba, 0x1400011f0).
+call(0x1400017ba, 0x1400016e0).
+call(0x1400017d4, 0x1400016e0).
+call(0x1400017e4, 0x140001420).
+call(0x1400017ed, 0x140001720).
+call(0x140001801, 0x140001630).
+call(0x140001806, 0x1400016a0).
+call(0x14000180b, 0x140001500).
+call(0x140001815, 0x1400013f0).
+call(0x140001820, 0x140001440).
+call_api(0x14000141d, "kernel32.dll", "VirtualAlloc") from api_hashing.
+call_api(0x140001437, "kernel32.dll", "IsDebuggerPresent") from api_hashing.
+call_api(0x1400014e9, "kernel32.dll", "CreateProcessA") from api_hashing.
+call_api(0x140001538, "kernel32.dll", "LoadLibraryA") from api_hashing.
+call_api(0x14000157e, "kernel32.dll", "GetProcAddress").
+call_api(0x14000158a, "kernel32.dll", "GetProcAddress").
+call_api(0x1400015d1, "advapi32.dll", "RegOpenKeyExA") from runtime_imports.
+call_api(0x140001613, "advapi32.dll", "RegSetValueExA") from runtime_imports.
+call_api(0x14000167c, "kernel32.dll", "GetModuleHandleA").
+call_api(0x14000168a, "kernel32.dll", "GetProcAddress").
+call_api(0x1400016c9, "kernel32.dll", "CreateMutexA") from runtime_imports.
+call_api(0x1400017fb, "kernel32.dll", "ExitProcess").
+call_api(0x14000182b, "kernel32.dll", "ExitProcess").
+call_flow(0x140001197, 0x4375ad5daecbdd4a, 0x6176b5a39bd6f35f).
+call_flow(0x1400011e6, 0x4cd312f210eb30c3, 0x5c9922c591a67c5f).
+call_flow(0x1400011e6, 0x68c6ae3307ea79e7, 0x4182da99b30f87f).
+call_flow(0x140001402, 0x23ec8c7758acfc6e, 0x68c6ae3307ea79e7).
+call_flow(0x14000142e, 0x6c92d3aa0ec37ae1, 0x68c6ae3307ea79e7).
+call_flow(0x14000149e, 0x42579c8b282ebfb4, 0x34588b214ecbb097).
+call_flow(0x14000149e, 0x434284180bb2f6e8, 0x655a75593bb69856).
+call_flow(0x14000149e, 0x71baaea59c19f619, 0x5bd7960558563cb7).
+call_flow(0x1400014ad, 0x660ade621ff41af0, 0x68c6ae3307ea79e7).
+call_flow(0x140001521, 0xb9aaa6d842355a3, 0x34588b214ecbb097).
+call_flow(0x140001521, 0x4aa5f94412711e96, 0x655a75593bb69856).
+call_flow(0x140001521, 0x5a235cc897e8b3a7, 0x5bd7960558563cb7).
+call_flow(0x140001530, 0x6502139d58cf329, 0x68c6ae3307ea79e7).
+call_flow(0x140001552, 0x2af1dfb70d99f519, 0x34588b214ecbb097).
+call_flow(0x140001552, 0x321a3ad1c2d09bf6, 0x5bd7960558563cb7).
+call_flow(0x140001552, 0x41979e5648483107, 0x655a75593bb69856).
+call_flow(0x14000156c, 0x3949cc1b5dcdebf, 0x5bd7960558563cb7).
+call_flow(0x14000156c, 0x1d84a891bfca59d0, 0x34588b214ecbb097).
+call_flow(0x14000156c, 0x551c72342575ff8e, 0x655a75593bb69856).
+call_flow(0x1400015a8, 0x2cf2cb3ef4017394, 0x655a75593bb69856).
+call_flow(0x1400015a8, 0x4538844d52eafc58, 0x34588b214ecbb097).
+call_flow(0x1400015a8, 0x5b6af5cc846872c5, 0x5bd7960558563cb7).
+call_flow(0x1400015ec, 0x14a1e438eabbffce, 0x655a75593bb69856).
+call_flow(0x1400015ec, 0x1be40873d1c75b48, 0x34588b214ecbb097).
+call_flow(0x1400015ec, 0x431a0ec67b22feff, 0x5bd7960558563cb7).
+call_flow(0x1400016ba, 0x53d50020a33b70f, 0x5bd7960558563cb7).
+call_flow(0x1400016ba, 0x10a61904aee81add, 0x34588b214ecbb097).
+call_flow(0x1400016ba, 0x56c5257479ccb7de, 0x655a75593bb69856).
+call_flow(0x1400017ba, 0x1358456153eaf535, 0x681e75e75d70154c).
+call_flow(0x1400017d4, 0x1e228b7455cc1dbc, 0x681e75e75d70154c).
+call_flow(0x140001815, 0x643fb547175371b1, 0x6230dc0e7f6b7f6).
+call_indirect(0x1400014e9).
+call_indirect(0x140001538).
+call_indirect(0x1400015d1).
+call_indirect(0x140001613).
+call_indirect(0x1400016c9).
+callother(0x14000124e, "pshuflw").
+callother(0x1400012e0, "pshuflw").
+callother(0x1400012ee, "pshuflw").
+calls(0x1400010f0, 0x140001000).
+calls(0x1400010f0, 0x140001010).
+calls(0x140001140, 0x1400010c0).
+calls(0x1400011d0, 0x1400010f0).
+calls(0x1400011d0, 0x140001140).
+calls(0x1400013f0, 0x1400011d0).
+calls(0x140001420, 0x1400011d0).
+calls(0x140001440, 0x1400011d0).
+calls(0x140001440, 0x1400011f0).
+calls(0x140001500, 0x1400011d0).
+calls(0x140001500, 0x1400011f0).
+calls(0x1400016a0, 0x1400011f0).
+calls(0x140001720, 0x1400016e0).
+calls(0x1400017e0, 0x1400013f0).
+calls(0x1400017e0, 0x140001420).
+calls(0x1400017e0, 0x140001440).
+calls(0x1400017e0, 0x140001500).
+calls(0x1400017e0, 0x140001630).
+calls(0x1400017e0, 0x1400016a0).
+calls(0x1400017e0, 0x140001720).
+const(0x2c33dbf7fe7774f, 0x80000001) from recovery.
+const(0x3949cc1b5dcdebf, 0x140002037).
+const(0x3aecbabd06addfb, 0) from recovery.
+const(0x53d50020a33b70f, 0x140002080).
+const(0x6502139d58cf329, 0x53356351).
+const(0xe7e9717c31f58be, 0).
+const(0xef62bd9ce845dc4, 0x1400020f9).
+const(0xf1278c2baf1dbc1, 0) from recovery.
+const(0x14a1e438eabbffce, 28).
+const(0x1741130c2a255a88, 0) from recovery.
+const(0x2187e3e83e2130d8, 0x1400020f0) from recovery.
+const(0x23ec8c7758acfc6e, 0xf2e38989).
+const(0x26be7690af9cff98, 0) from recovery.
+const(0x2cf2cb3ef4017394, 46).
+const(0x3105476cc398d5e9, 0) from recovery.
+const(0x321a3ad1c2d09bf6, 0x140002029).
+const(0x3f5b911febf5bfcc, 1) from recovery.
+const(0x4082aaf149107af9, 1) from recovery.
+const(0x41979e5648483107, 14).
+const(0x431a0ec67b22feff, 0x140002000).
+const(0x434284180bb2f6e8, 28).
+const(0x4aa5f94412711e96, 13).
+const(0x4ed8f4a4716d54dc, 0) from recovery.
+const(0x544b1331ef80781e, 2) from recovery.
+const(0x551c72342575ff8e, 15).
+const(0x5536a11e4003deca, 0) from recovery.
+const(0x56c5257479ccb7de, 20).
+const(0x5a235cc897e8b3a7, 0x14000201c).
+const(0x5b6af5cc846872c5, 0x140002050).
+const(0x5e331fbd845b51f4, 1).
+const(0x5f7d71fa53ffb51a, 28) from recovery.
+const(0x63c876b674f81d2e, 0) from recovery.
+const(0x643fb547175371b1, 0x1000).
+const(0x660ade621ff41af0, 0x3eec6c21).
+const(0x6c92d3aa0ec37ae1, 0x493471be).
+const(0x7017b1b9b00291a0, 0x3000) from recovery.
+const(0x71baaea59c19f619, 0x140002000).
+const(0x743168274af338eb, 0) from recovery.
+const(0x7f95153e357a36b0, 64) from recovery.
+decoder.decoded_string(0x14000149e, "C:\\ProgramData\\capibara.exe").
+decoder.decoded_string(0x140001521, "advapi32.dll").
+decoder.decoded_string(0x140001552, "RegOpenKeyExA").
+decoder.decoded_string(0x14000156c, "RegSetValueExA").
+decoder.decoded_string(0x1400015a8, "Software\\Microsoft\\Windows\\CurrentVersion\\Run").
+decoder.decoded_string(0x1400015ec, "C:\\ProgramData\\capibara.exe").
+decoder.decoded_string(0x1400016ba, "capibara-test-mutex").
+edge(0x140001010, 0x140001020, "not_taken").
+edge(0x140001010, 0x1400010b1, "taken").
+edge(0x140001020, 0x14000102b, "not_taken").
+edge(0x140001020, 0x140001032, "taken").
+edge(0x14000102b, 0x14000108c, "jump").
+edge(0x140001032, 0x140001040, "fall_through").
+edge(0x140001040, 0x140001040, "taken").
+edge(0x140001040, 0x14000108c, "not_taken").
+edge(0x14000108c, 0x140001091, "not_taken").
+edge(0x14000108c, 0x1400010b1, "taken").
+edge(0x140001091, 0x1400010b1, "fall_through").
+edge(0x1400010c0, 0x1400010c7, "not_taken").
+edge(0x1400010c0, 0x1400010e3, "taken").
+edge(0x1400010c7, 0x1400010d0, "fall_through").
+edge(0x1400010d0, 0x1400010d0, "taken").
+edge(0x1400010d0, 0x1400010e2, "not_taken").
+edge(0x1400010f0, 0x140001110, "fall_through").
+edge(0x140001110, 0x140001118, "not_taken").
+edge(0x140001110, 0x140001129, "taken").
+edge(0x140001118, 0x140001110, "taken").
+edge(0x140001118, 0x140001125, "not_taken").
+edge(0x140001125, 0x140001129, "fall_through").
+edge(0x140001140, 0x140001154, "not_taken").
+edge(0x140001140, 0x1400011a8, "taken").
+edge(0x140001154, 0x14000116a, "not_taken").
+edge(0x140001154, 0x1400011a8, "taken").
+edge(0x14000116a, 0x140001190, "fall_through").
+edge(0x140001190, 0x1400011a0, "not_taken").
+edge(0x140001190, 0x1400011ba, "taken").
+edge(0x1400011a0, 0x140001190, "taken").
+edge(0x1400011a0, 0x1400011a8, "not_taken").
+edge(0x1400011a8, 0x1400011aa, "fall_through").
+edge(0x1400011ba, 0x1400011aa, "jump").
+edge(0x1400011f0, 0x14000120b, "not_taken").
+edge(0x1400011f0, 0x1400013df, "taken").
+edge(0x14000120b, 0x140001229, "not_taken").
+edge(0x14000120b, 0x140001231, "taken").
+edge(0x140001229, 0x14000133e, "jump").
+edge(0x140001231, 0x140001237, "not_taken").
+edge(0x140001231, 0x14000123f, "taken").
+edge(0x140001237, 0x1400012ce, "jump").
+edge(0x14000123f, 0x140001280, "fall_through").
+edge(0x140001280, 0x140001280, "taken").
+edge(0x140001280, 0x1400012bf, "not_taken").
+edge(0x1400012bf, 0x1400012c8, "not_taken").
+edge(0x1400012bf, 0x1400013df, "taken").
+edge(0x1400012c8, 0x1400012ce, "not_taken").
+edge(0x1400012c8, 0x14000133e, "taken").
+edge(0x1400012ce, 0x140001310, "fall_through").
+edge(0x140001310, 0x140001310, "taken").
+edge(0x140001310, 0x140001335, "not_taken").
+edge(0x140001335, 0x14000133e, "not_taken").
+edge(0x140001335, 0x1400013df, "taken").
+edge(0x14000133e, 0x14000134a, "not_taken").
+edge(0x14000133e, 0x140001377, "taken").
+edge(0x14000134a, 0x140001360, "fall_through").
+edge(0x140001360, 0x140001360, "taken").
+edge(0x140001360, 0x140001377, "not_taken").
+edge(0x140001377, 0x140001380, "not_taken").
+edge(0x140001377, 0x1400013df, "taken").
+edge(0x140001380, 0x140001390, "fall_through").
+edge(0x140001390, 0x140001390, "taken").
+edge(0x140001390, 0x1400013df, "not_taken").
+edge(0x140001500, 0x1400015d7, "not_taken").
+edge(0x140001500, 0x140001615, "taken").
+edge(0x1400015d7, 0x140001615, "fall_through").
+edge(0x1400016e0, 0x1400016e7, "not_taken").
+edge(0x1400016e0, 0x140001705, "taken").
+edge(0x1400016e7, 0x1400016f0, "fall_through").
+edge(0x1400016f0, 0x1400016f0, "taken").
+edge(0x1400016f0, 0x140001703, "not_taken").
+edge(0x140001703, 0x140001707, "jump").
+edge(0x140001705, 0x140001707, "fall_through").
+edge(0x140001720, 0x1400017ca, "not_taken").
+edge(0x140001720, 0x1400017cf, "taken").
+edge(0x1400017e0, 0x1400017ed, "not_taken").
+edge(0x1400017e0, 0x1400017f6, "taken").
+edge(0x1400017ed, 0x1400017f6, "not_taken").
+edge(0x1400017ed, 0x140001801, "taken").
+entry(0x1400017e0, "program").
+file("377f3aefda18449b6310bdf2bcc02b75dfbf961c39b30cfff69cfe4b399a55b7", "pe", "x86_64").
+file_string("\t4:))>", "ascii").
+file_string("                ", "ascii").
+file_string(" [_^A\\A]A^A_", "ascii").
+file_string("!This program cannot be run in DOS mode.$", "ascii").
+file_string("([_^A^", "ascii").
+file_string("9:,4<>", "ascii").
+file_string("??_C@_08OIDBCKDP@capibara?$AA@", "ascii").
+file_string("??_C@_0N@MDJJJHMB@kernel32?4dll?$AA@", "ascii").
+file_string("@.data", "ascii").
+file_string("AVVWSH", "ascii").
+file_string("AWAVAUATVWSH", "ascii").
+file_string("C:\\ProgramData\\capibara.exe", "ascii") from string_decryption.
+file_string("CreateMutexA", "ascii") from stack_strings.
+file_string("ExitProcess", "ascii").
+file_string("GetModuleHandleA", "ascii").
+file_string("GetProcAddress", "ascii").
+file_string("RegOpenKeyExA", "ascii") from string_decryption.
+file_string("RegSetValueExA", "ascii") from string_decryption.
+file_string("Software\\Microsoft\\Windows\\CurrentVersion\\Run", "ascii") from string_decryption.
+file_string("VBoxService.exe", "ascii") from stack_strings.
+file_string("__imp_ExitProcess", "ascii").
+file_string("__imp_GetModuleHandleA", "ascii").
+file_string("__imp_GetProcAddress", "ascii").
+file_string("__xmm@00000000000000000000000003020100", "ascii").
+file_string("__xmm@00000000000000000000000004040404", "ascii").
+file_string("__xmm@0f0e0d0c0b0a09080706050403020100", "ascii").
+file_string("__xmm@10101010101010101010101010101010", "ascii").
+file_string("__xmm@20202020202020202020202020202020", "ascii").
+file_string("`.rdata", "ascii").
+file_string("advapi32.dll", "ascii") from string_decryption.
+file_string("allocate_executable", "ascii").
+file_string("capibara", "ascii").
+file_string("capibara-test-mutex", "ascii") from string_decryption.
+file_string("debugger_present", "ascii").
+file_string("decrypt", "ascii").
+file_string("export_hash", "ascii").
+file_string("fffff.", "ascii").
+file_string("ffffff.", "ascii").
+file_string("find_create_mutex", "ascii").
+file_string("find_export", "ascii").
+file_string("find_module", "ascii").
+file_string("hold_mutex", "ascii").
+file_string("in_virtual_machine", "ascii").
+file_string("kernel32.dll", "ascii").
+file_string("library_name", "ascii").
+file_string("module_hash", "ascii").
+file_string("mutex_name", "ascii").
+file_string("payload_path", "ascii").
+file_string("persist", "ascii").
+file_string("process_environment_block", "ascii").
+file_string("reg_open_key", "ascii").
+file_string("reg_set_value", "ascii").
+file_string("resolve", "ascii").
+file_string("run_key", "ascii").
+file_string("run_payload", "ascii").
+file_string("string_key", "ascii").
+file_string("u;?*<.6SSL", "ascii").
+file_string("vmtoolsd.exe", "ascii") from stack_strings.
+flow(0xbc4f1244ebbf76, 0x581b30946c00b914).
+flow(0x7c7b18e3cae3a9f, 0x3cf5575bf820fe59).
+flow(0xfa3bce96123780f, 0x779ae5d96afadd50).
+flow(0x1e13827c979d369b, 0x21b34cb2a1c2f47e).
+flow(0x2f82720b0f87bf71, 0x661cd3c0e7c75e6).
+flow(0x30e6eee1f4141e04, 0x6ef08765ac8bdcb).
+flow(0x3695197fd855ff12, 0xfe027cc44b25649) from recovery.
+flow(0x409f6b0353e5992c, 0x581b30946c00b914).
+flow(0x409f6b0353e5992c, 0x5e615bdc00b476f9).
+flow(0x41f6319c190d1c8c, 0x41b8ea9c91a41481).
+flow(0x41f6319c190d1c8c, 0x53c2e0a1dc1ad378).
+flow(0x431834c50faf37e2, 0x376e7405a0a5523a) from recovery.
+flow(0x5c9922c591a67c5f, 0x21b34cb2a1c2f47e).
+flow(0x5c9922c591a67c5f, 0x4375ad5daecbdd4a).
+flow(0x5f0c127b13e7b5be, 0x779ae5d96afadd50).
+flow(0x721c80bd001776f1, 0x4cfbc563ced69eab).
+flow(0x7510f65c1272300c, 0x7972b50e5ee838b6).
+flow(0x764b8ea725f558ad, 0x56ade86a05f6bb8a).
+function(0x140001000).
+function(0x140001010).
+function(0x1400010c0).
+function(0x1400010f0).
+function(0x140001140).
+function(0x1400011d0).
+function(0x1400011f0).
+function(0x1400013f0).
+function(0x140001420).
+function(0x140001440).
+function(0x140001500).
+function(0x140001630).
+function(0x1400016a0).
+function(0x1400016e0).
+function(0x140001720).
+function(0x1400017e0).
+function_name(0x140001000, "process_environment_block").
+function_name(0x140001010, "module_hash").
+function_name(0x1400010c0, "export_hash").
+function_name(0x1400010f0, "find_module").
+function_name(0x140001140, "find_export").
+function_name(0x1400011d0, "resolve").
+function_name(0x1400011f0, "decrypt").
+function_name(0x1400013f0, "allocate_executable").
+function_name(0x140001420, "debugger_present").
+function_name(0x140001440, "run_payload").
+function_name(0x140001500, "persist").
+function_name(0x140001630, "find_create_mutex").
+function_name(0x1400016a0, "hold_mutex").
+function_name(0x1400016e0, "seen").
+function_name(0x140001720, "in_virtual_machine").
+function_name(0x1400017e0, "start").
+function_source(0x140001000, "call").
+function_source(0x140001000, "symbol").
+function_source(0x140001010, "call").
+function_source(0x140001010, "symbol").
+function_source(0x1400010c0, "call").
+function_source(0x1400010c0, "symbol").
+function_source(0x1400010f0, "call").
+function_source(0x1400010f0, "symbol").
+function_source(0x140001140, "jump").
+function_source(0x140001140, "symbol").
+function_source(0x1400011d0, "call").
+function_source(0x1400011d0, "symbol").
+function_source(0x1400011f0, "call").
+function_source(0x1400011f0, "symbol").
+function_source(0x1400013f0, "call").
+function_source(0x1400013f0, "symbol").
+function_source(0x140001420, "call").
+function_source(0x140001420, "symbol").
+function_source(0x140001440, "call").
+function_source(0x140001440, "symbol").
+function_source(0x140001500, "call").
+function_source(0x140001500, "symbol").
+function_source(0x140001630, "call").
+function_source(0x140001630, "symbol").
+function_source(0x1400016a0, "call").
+function_source(0x1400016a0, "symbol").
+function_source(0x1400016e0, "call").
+function_source(0x1400016e0, "symbol").
+function_source(0x140001720, "call").
+function_source(0x140001720, "symbol").
+function_source(0x1400017e0, "entry").
+function_source(0x1400017e0, "symbol").
+import("advapi32.dll", "RegOpenKeyExA", 0) from runtime_imports.
+import("advapi32.dll", "RegSetValueExA", 0) from runtime_imports.
+import("kernel32.dll", "CreateMutexA", 0x140003008) from runtime_imports.
+import("kernel32.dll", "CreateProcessA", 0) from api_hashing.
+import("kernel32.dll", "ExitProcess", 0x140002170).
+import("kernel32.dll", "GetModuleHandleA", 0x140002178).
+import("kernel32.dll", "GetProcAddress", 0x140002180).
+import("kernel32.dll", "IsDebuggerPresent", 0) from api_hashing.
+import("kernel32.dll", "LoadLibraryA", 0) from api_hashing.
+import("kernel32.dll", "VirtualAlloc", 0) from api_hashing.
+in_block(0x140001000, 0x140001000).
+in_block(0x140001009, 0x140001000).
+in_block(0x140001010, 0x140001010).
+in_block(0x140001011, 0x140001010).
+in_block(0x140001014, 0x140001010).
+in_block(0x140001016, 0x140001010).
+in_block(0x14000101a, 0x140001010).
+in_block(0x140001020, 0x140001020).
+in_block(0x140001022, 0x140001020).
+in_block(0x140001026, 0x140001020).
+in_block(0x140001029, 0x140001020).
+in_block(0x14000102b, 0x14000102b).
+in_block(0x14000102e, 0x14000102b).
+in_block(0x140001030, 0x14000102b).
+in_block(0x140001032, 0x140001032).
+in_block(0x140001035, 0x140001032).
+in_block(0x140001039, 0x140001032).
+in_block(0x14000103c, 0x140001032).
+in_block(0x14000103e, 0x140001032).
+in_block(0x140001040, 0x140001040).
+in_block(0x140001045, 0x140001040).
+in_block(0x140001049, 0x140001040).
+in_block(0x14000104c, 0x140001040).
+in_block(0x14000104f, 0x140001040).
+in_block(0x140001054, 0x140001040).
+in_block(0x140001058, 0x140001040).
+in_block(0x14000105b, 0x140001040).
+in_block(0x14000105f, 0x140001040).
+in_block(0x140001062, 0x140001040).
+in_block(0x140001068, 0x140001040).
+in_block(0x14000106c, 0x140001040).
+in_block(0x14000106e, 0x140001040).
+in_block(0x140001071, 0x140001040).
+in_block(0x140001076, 0x140001040).
+in_block(0x140001079, 0x140001040).
+in_block(0x14000107d, 0x140001040).
+in_block(0x140001080, 0x140001040).
+in_block(0x140001083, 0x140001040).
+in_block(0x140001087, 0x140001040).
+in_block(0x14000108a, 0x140001040).
+in_block(0x14000108c, 0x14000108c).
+in_block(0x14000108f, 0x14000108c).
+in_block(0x140001091, 0x140001091).
+in_block(0x140001096, 0x140001091).
+in_block(0x140001099, 0x140001091).
+in_block(0x14000109c, 0x140001091).
+in_block(0x1400010a0, 0x140001091).
+in_block(0x1400010a4, 0x140001091).
+in_block(0x1400010a8, 0x140001091).
+in_block(0x1400010ab, 0x140001091).
+in_block(0x1400010af, 0x140001091).
+in_block(0x1400010b1, 0x1400010b1).
+in_block(0x1400010b2, 0x1400010b1).
+in_block(0x1400010c0, 0x1400010c0).
+in_block(0x1400010c3, 0x1400010c0).
+in_block(0x1400010c5, 0x1400010c0).
+in_block(0x1400010c7, 0x1400010c7).
+in_block(0x1400010ca, 0x1400010c7).
+in_block(0x1400010cf, 0x1400010c7).
+in_block(0x1400010d0, 0x1400010d0).
+in_block(0x1400010d3, 0x1400010d0).
+in_block(0x1400010d6, 0x1400010d0).
+in_block(0x1400010d8, 0x1400010d0).
+in_block(0x1400010db, 0x1400010d0).
+in_block(0x1400010de, 0x1400010d0).
+in_block(0x1400010e0, 0x1400010d0).
+in_block(0x1400010e2, 0x1400010e2).
+in_block(0x1400010e3, 0x1400010e3).
+in_block(0x1400010e8, 0x1400010e3).
+in_block(0x1400010f0, 0x1400010f0).
+in_block(0x1400010f2, 0x1400010f0).
+in_block(0x1400010f3, 0x1400010f0).
+in_block(0x1400010f4, 0x1400010f0).
+in_block(0x1400010f5, 0x1400010f0).
+in_block(0x1400010f9, 0x1400010f0).
+in_block(0x1400010fb, 0x1400010f0).
+in_block(0x140001100, 0x1400010f0).
+in_block(0x140001104, 0x1400010f0).
+in_block(0x140001108, 0x1400010f0).
+in_block(0x14000110a, 0x1400010f0).
+in_block(0x14000110d, 0x1400010f0).
+in_block(0x140001110, 0x140001110).
+in_block(0x140001113, 0x140001110).
+in_block(0x140001116, 0x140001110).
+in_block(0x140001118, 0x140001118).
+in_block(0x14000111c, 0x140001118).
+in_block(0x140001121, 0x140001118).
+in_block(0x140001123, 0x140001118).
+in_block(0x140001125, 0x140001125).
+in_block(0x140001129, 0x140001129).
+in_block(0x14000112c, 0x140001129).
+in_block(0x140001130, 0x140001129).
+in_block(0x140001131, 0x140001129).
+in_block(0x140001132, 0x140001129).
+in_block(0x140001133, 0x140001129).
+in_block(0x140001135, 0x140001129).
+in_block(0x140001140, 0x140001140).
+in_block(0x140001142, 0x140001140).
+in_block(0x140001144, 0x140001140).
+in_block(0x140001146, 0x140001140).
+in_block(0x140001148, 0x140001140).
+in_block(0x140001149, 0x140001140).
+in_block(0x14000114a, 0x140001140).
+in_block(0x14000114b, 0x140001140).
+in_block(0x14000114f, 0x140001140).
+in_block(0x140001152, 0x140001140).
+in_block(0x140001154, 0x140001154).
+in_block(0x140001157, 0x140001154).
+in_block(0x14000115a, 0x140001154).
+in_block(0x140001161, 0x140001154).
+in_block(0x140001165, 0x140001154).
+in_block(0x140001168, 0x140001154).
+in_block(0x14000116a, 0x14000116a).
+in_block(0x14000116c, 0x14000116a).
+in_block(0x140001171, 0x14000116a).
+in_block(0x140001174, 0x14000116a).
+in_block(0x140001179, 0x14000116a).
+in_block(0x14000117c, 0x14000116a).
+in_block(0x140001181, 0x14000116a).
+in_block(0x140001184, 0x14000116a).
+in_block(0x140001187, 0x14000116a).
+in_block(0x140001190, 0x140001190).
+in_block(0x140001194, 0x140001190).
+in_block(0x140001197, 0x140001190).
+in_block(0x14000119c, 0x140001190).
+in_block(0x14000119e, 0x140001190).
+in_block(0x1400011a0, 0x1400011a0).
+in_block(0x1400011a3, 0x1400011a0).
+in_block(0x1400011a6, 0x1400011a0).
+in_block(0x1400011a8, 0x1400011a8).
+in_block(0x1400011aa, 0x1400011aa).
+in_block(0x1400011ae, 0x1400011aa).
+in_block(0x1400011af, 0x1400011aa).
+in_block(0x1400011b0, 0x1400011aa).
+in_block(0x1400011b1, 0x1400011aa).
+in_block(0x1400011b3, 0x1400011aa).
+in_block(0x1400011b5, 0x1400011aa).
+in_block(0x1400011b7, 0x1400011aa).
+in_block(0x1400011b9, 0x1400011aa).
+in_block(0x1400011ba, 0x1400011ba).
+in_block(0x1400011bf, 0x1400011ba).
+in_block(0x1400011c3, 0x1400011ba).
+in_block(0x1400011c6, 0x1400011ba).
+in_block(0x1400011c9, 0x1400011ba).
+in_block(0x1400011d0, 0x1400011d0).
+in_block(0x1400011d1, 0x1400011d0).
+in_block(0x1400011d5, 0x1400011d0).
+in_block(0x1400011d7, 0x1400011d0).
+in_block(0x1400011dc, 0x1400011d0).
+in_block(0x1400011df, 0x1400011d0).
+in_block(0x1400011e1, 0x1400011d0).
+in_block(0x1400011e5, 0x1400011d0).
+in_block(0x1400011e6, 0x1400011d0).
+in_block(0x1400011f0, 0x1400011f0).
+in_block(0x1400011f1, 0x1400011f0).
+in_block(0x1400011f2, 0x1400011f0).
+in_block(0x1400011f6, 0x1400011f0).
+in_block(0x1400011fb, 0x1400011f0).
+in_block(0x140001202, 0x1400011f0).
+in_block(0x140001205, 0x1400011f0).
+in_block(0x14000120b, 0x14000120b).
+in_block(0x14000120e, 0x14000120b).
+in_block(0x140001212, 0x14000120b).
+in_block(0x140001216, 0x14000120b).
+in_block(0x140001219, 0x14000120b).
+in_block(0x14000121c, 0x14000120b).
+in_block(0x140001220, 0x14000120b).
+in_block(0x140001224, 0x14000120b).
+in_block(0x140001227, 0x14000120b).
+in_block(0x140001229, 0x140001229).
+in_block(0x14000122c, 0x140001229).
+in_block(0x140001231, 0x140001231).
+in_block(0x140001235, 0x140001231).
+in_block(0x140001237, 0x140001237).
+in_block(0x14000123a, 0x140001237).
+in_block(0x14000123f, 0x14000123f).
+in_block(0x140001242, 0x14000123f).
+in_block(0x140001246, 0x14000123f).
+in_block(0x14000124a, 0x14000123f).
+in_block(0x14000124e, 0x14000123f).
+in_block(0x140001253, 0x14000123f).
+in_block(0x140001258, 0x14000123f).
+in_block(0x140001260, 0x14000123f).
+in_block(0x140001264, 0x14000123f).
+in_block(0x14000126c, 0x14000123f).
+in_block(0x14000126f, 0x14000123f).
+in_block(0x140001277, 0x14000123f).
+in_block(0x140001280, 0x140001280).
+in_block(0x140001286, 0x140001280).
+in_block(0x14000128d, 0x140001280).
+in_block(0x140001291, 0x140001280).
+in_block(0x140001295, 0x140001280).
+in_block(0x140001299, 0x140001280).
+in_block(0x14000129d, 0x140001280).
+in_block(0x1400012a1, 0x140001280).
+in_block(0x1400012a5, 0x140001280).
+in_block(0x1400012ab, 0x140001280).
+in_block(0x1400012b2, 0x140001280).
+in_block(0x1400012b6, 0x140001280).
+in_block(0x1400012ba, 0x140001280).
+in_block(0x1400012bd, 0x140001280).
+in_block(0x1400012bf, 0x1400012bf).
+in_block(0x1400012c2, 0x1400012bf).
+in_block(0x1400012c8, 0x1400012c8).
+in_block(0x1400012cc, 0x1400012c8).
+in_block(0x1400012ce, 0x1400012ce).
+in_block(0x1400012d1, 0x1400012ce).
+in_block(0x1400012d4, 0x1400012ce).
+in_block(0x1400012d8, 0x1400012ce).
+in_block(0x1400012dc, 0x1400012ce).
+in_block(0x1400012e0, 0x1400012ce).
+in_block(0x1400012e5, 0x1400012ce).
+in_block(0x1400012ea, 0x1400012ce).
+in_block(0x1400012ee, 0x1400012ce).
+in_block(0x1400012f3, 0x1400012ce).
+in_block(0x1400012fb, 0x1400012ce).
+in_block(0x140001303, 0x1400012ce).
+in_block(0x140001310, 0x140001310).
+in_block(0x140001316, 0x140001310).
+in_block(0x14000131a, 0x140001310).
+in_block(0x14000131e, 0x140001310).
+in_block(0x140001322, 0x140001310).
+in_block(0x140001328, 0x140001310).
+in_block(0x14000132c, 0x140001310).
+in_block(0x140001330, 0x140001310).
+in_block(0x140001333, 0x140001310).
+in_block(0x140001335, 0x140001335).
+in_block(0x140001338, 0x140001335).
+in_block(0x14000133e, 0x14000133e).
+in_block(0x140001341, 0x14000133e).
+in_block(0x140001344, 0x14000133e).
+in_block(0x140001348, 0x14000133e).
+in_block(0x14000134a, 0x14000134a).
+in_block(0x14000134e, 0x14000134a).
+in_block(0x140001351, 0x14000134a).
+in_block(0x140001360, 0x140001360).
+in_block(0x140001365, 0x140001360).
+in_block(0x140001368, 0x140001360).
+in_block(0x14000136c, 0x140001360).
+in_block(0x14000136f, 0x140001360).
+in_block(0x140001372, 0x140001360).
+in_block(0x140001375, 0x140001360).
+in_block(0x140001377, 0x140001377).
+in_block(0x14000137a, 0x140001377).
+in_block(0x14000137e, 0x140001377).
+in_block(0x140001380, 0x140001380).
+in_block(0x140001384, 0x140001380).
+in_block(0x140001388, 0x140001380).
+in_block(0x140001390, 0x140001390).
+in_block(0x140001394, 0x140001390).
+in_block(0x14000139a, 0x140001390).
+in_block(0x14000139d, 0x140001390).
+in_block(0x1400013a2, 0x140001390).
+in_block(0x1400013a6, 0x140001390).
+in_block(0x1400013ab, 0x140001390).
+in_block(0x1400013b0, 0x140001390).
+in_block(0x1400013b4, 0x140001390).
+in_block(0x1400013b9, 0x140001390).
+in_block(0x1400013be, 0x140001390).
+in_block(0x1400013c2, 0x140001390).
+in_block(0x1400013c6, 0x140001390).
+in_block(0x1400013ca, 0x140001390).
+in_block(0x1400013ce, 0x140001390).
+in_block(0x1400013d2, 0x140001390).
+in_block(0x1400013d6, 0x140001390).
+in_block(0x1400013da, 0x140001390).
+in_block(0x1400013dd, 0x140001390).
+in_block(0x1400013df, 0x1400013df).
+in_block(0x1400013e3, 0x1400013df).
+in_block(0x1400013e7, 0x1400013df).
+in_block(0x1400013e8, 0x1400013df).
+in_block(0x1400013e9, 0x1400013df).
+in_block(0x1400013f0, 0x1400013f0).
+in_block(0x1400013f1, 0x1400013f0).
+in_block(0x1400013f5, 0x1400013f0).
+in_block(0x1400013f8, 0x1400013f0).
+in_block(0x1400013fd, 0x1400013f0).
+in_block(0x140001402, 0x1400013f0).
+in_block(0x140001407, 0x1400013f0).
+in_block(0x140001409, 0x1400013f0).
+in_block(0x14000140c, 0x1400013f0).
+in_block(0x140001412, 0x1400013f0).
+in_block(0x140001418, 0x1400013f0).
+in_block(0x14000141c, 0x1400013f0).
+in_block(0x14000141d, 0x1400013f0).
+in_block(0x140001420, 0x140001420).
+in_block(0x140001424, 0x140001420).
+in_block(0x140001429, 0x140001420).
+in_block(0x14000142e, 0x140001420).
+in_block(0x140001433, 0x140001420).
+in_block(0x140001437, 0x140001420).
+in_block(0x140001440, 0x140001440).
+in_block(0x140001441, 0x140001440).
+in_block(0x140001448, 0x140001440).
+in_block(0x140001450, 0x140001440).
+in_block(0x140001453, 0x140001440).
+in_block(0x14000145b, 0x140001440).
+in_block(0x140001463, 0x140001440).
+in_block(0x14000146b, 0x140001440).
+in_block(0x140001470, 0x140001440).
+in_block(0x140001475, 0x140001440).
+in_block(0x14000147a, 0x140001440).
+in_block(0x140001486, 0x140001440).
+in_block(0x14000148d, 0x140001440).
+in_block(0x140001495, 0x140001440).
+in_block(0x14000149b, 0x140001440).
+in_block(0x14000149e, 0x140001440).
+in_block(0x1400014a3, 0x140001440).
+in_block(0x1400014a8, 0x140001440).
+in_block(0x1400014ad, 0x140001440).
+in_block(0x1400014b2, 0x140001440).
+in_block(0x1400014ba, 0x140001440).
+in_block(0x1400014bf, 0x140001440).
+in_block(0x1400014c4, 0x140001440).
+in_block(0x1400014c9, 0x140001440).
+in_block(0x1400014ce, 0x140001440).
+in_block(0x1400014d6, 0x140001440).
+in_block(0x1400014de, 0x140001440).
+in_block(0x1400014e1, 0x140001440).
+in_block(0x1400014e3, 0x140001440).
+in_block(0x1400014e6, 0x140001440).
+in_block(0x1400014e9, 0x140001440).
+in_block(0x1400014eb, 0x140001440).
+in_block(0x1400014f3, 0x140001440).
+in_block(0x1400014fa, 0x140001440).
+in_block(0x1400014fb, 0x140001440).
+in_block(0x140001500, 0x140001500).
+in_block(0x140001502, 0x140001500).
+in_block(0x140001503, 0x140001500).
+in_block(0x140001504, 0x140001500).
+in_block(0x140001505, 0x140001500).
+in_block(0x14000150c, 0x140001500).
+in_block(0x140001513, 0x140001500).
+in_block(0x140001518, 0x140001500).
+in_block(0x14000151e, 0x140001500).
+in_block(0x140001521, 0x140001500).
+in_block(0x140001526, 0x140001500).
+in_block(0x14000152b, 0x140001500).
+in_block(0x140001530, 0x140001500).
+in_block(0x140001535, 0x140001500).
+in_block(0x140001538, 0x140001500).
+in_block(0x14000153a, 0x140001500).
+in_block(0x14000153d, 0x140001500).
+in_block(0x140001544, 0x140001500).
+in_block(0x140001549, 0x140001500).
+in_block(0x14000154f, 0x140001500).
+in_block(0x140001552, 0x140001500).
+in_block(0x140001557, 0x140001500).
+in_block(0x14000155e, 0x140001500).
+in_block(0x140001563, 0x140001500).
+in_block(0x140001569, 0x140001500).
+in_block(0x14000156c, 0x140001500).
+in_block(0x140001571, 0x140001500).
+in_block(0x140001578, 0x140001500).
+in_block(0x14000157b, 0x140001500).
+in_block(0x14000157e, 0x140001500).
+in_block(0x140001581, 0x140001500).
+in_block(0x140001584, 0x140001500).
+in_block(0x140001587, 0x140001500).
+in_block(0x14000158a, 0x140001500).
+in_block(0x14000158d, 0x140001500).
+in_block(0x140001590, 0x140001500).
+in_block(0x140001597, 0x140001500).
+in_block(0x14000159f, 0x140001500).
+in_block(0x1400015a5, 0x140001500).
+in_block(0x1400015a8, 0x140001500).
+in_block(0x1400015ad, 0x140001500).
+in_block(0x1400015b6, 0x140001500).
+in_block(0x1400015bb, 0x140001500).
+in_block(0x1400015c0, 0x140001500).
+in_block(0x1400015c5, 0x140001500).
+in_block(0x1400015c8, 0x140001500).
+in_block(0x1400015cb, 0x140001500).
+in_block(0x1400015d1, 0x140001500).
+in_block(0x1400015d3, 0x140001500).
+in_block(0x1400015d5, 0x140001500).
+in_block(0x1400015d7, 0x1400015d7).
+in_block(0x1400015de, 0x1400015d7).
+in_block(0x1400015e3, 0x1400015d7).
+in_block(0x1400015e9, 0x1400015d7).
+in_block(0x1400015ec, 0x1400015d7).
+in_block(0x1400015f1, 0x1400015d7).
+in_block(0x1400015f6, 0x1400015d7).
+in_block(0x1400015fb, 0x1400015d7).
+in_block(0x140001603, 0x1400015d7).
+in_block(0x14000160a, 0x1400015d7).
+in_block(0x14000160d, 0x1400015d7).
+in_block(0x140001613, 0x1400015d7).
+in_block(0x140001615, 0x140001615).
+in_block(0x14000161c, 0x140001615).
+in_block(0x14000161d, 0x140001615).
+in_block(0x14000161e, 0x140001615).
+in_block(0x14000161f, 0x140001615).
+in_block(0x140001621, 0x140001615).
+in_block(0x140001630, 0x140001630).
+in_block(0x140001634, 0x140001630).
+in_block(0x140001639, 0x140001630).
+in_block(0x14000163e, 0x140001630).
+in_block(0x140001643, 0x140001630).
+in_block(0x140001648, 0x140001630).
+in_block(0x14000164d, 0x140001630).
+in_block(0x140001652, 0x140001630).
+in_block(0x140001657, 0x140001630).
+in_block(0x14000165c, 0x140001630).
+in_block(0x140001661, 0x140001630).
+in_block(0x140001666, 0x140001630).
+in_block(0x14000166b, 0x140001630).
+in_block(0x140001670, 0x140001630).
+in_block(0x140001675, 0x140001630).
+in_block(0x14000167c, 0x140001630).
+in_block(0x140001682, 0x140001630).
+in_block(0x140001687, 0x140001630).
+in_block(0x14000168a, 0x140001630).
+in_block(0x140001690, 0x140001630).
+in_block(0x140001697, 0x140001630).
+in_block(0x14000169b, 0x140001630).
+in_block(0x1400016a0, 0x1400016a0).
+in_block(0x1400016a1, 0x1400016a0).
+in_block(0x1400016a5, 0x1400016a0).
+in_block(0x1400016ac, 0x1400016a0).
+in_block(0x1400016b1, 0x1400016a0).
+in_block(0x1400016b7, 0x1400016a0).
+in_block(0x1400016ba, 0x1400016a0).
+in_block(0x1400016bf, 0x1400016a0).
+in_block(0x1400016c1, 0x1400016a0).
+in_block(0x1400016c6, 0x1400016a0).
+in_block(0x1400016c9, 0x1400016a0).
+in_block(0x1400016cf, 0x1400016a0).
+in_block(0x1400016d3, 0x1400016a0).
+in_block(0x1400016d4, 0x1400016a0).
+in_block(0x1400016e0, 0x1400016e0).
+in_block(0x1400016e3, 0x1400016e0).
+in_block(0x1400016e5, 0x1400016e0).
+in_block(0x1400016e7, 0x1400016e7).
+in_block(0x1400016ea, 0x1400016e7).
+in_block(0x1400016ec, 0x1400016e7).
+in_block(0x1400016f0, 0x1400016f0).
+in_block(0x1400016f4, 0x1400016f0).
+in_block(0x1400016f7, 0x1400016f0).
+in_block(0x1400016f9, 0x1400016f0).
+in_block(0x1400016fc, 0x1400016f0).
+in_block(0x1400016ff, 0x1400016f0).
+in_block(0x140001701, 0x1400016f0).
+in_block(0x140001703, 0x140001703).
+in_block(0x140001705, 0x140001705).
+in_block(0x140001707, 0x140001707).
+in_block(0x14000170d, 0x140001707).
+in_block(0x14000170f, 0x140001707).
+in_block(0x140001711, 0x140001707).
+in_block(0x140001714, 0x140001707).
+in_block(0x140001720, 0x140001720).
+in_block(0x140001724, 0x140001720).
+in_block(0x140001729, 0x140001720).
+in_block(0x14000172e, 0x140001720).
+in_block(0x140001733, 0x140001720).
+in_block(0x140001738, 0x140001720).
+in_block(0x14000173d, 0x140001720).
+in_block(0x140001742, 0x140001720).
+in_block(0x140001747, 0x140001720).
+in_block(0x14000174c, 0x140001720).
+in_block(0x140001751, 0x140001720).
+in_block(0x140001756, 0x140001720).
+in_block(0x14000175b, 0x140001720).
+in_block(0x140001760, 0x140001720).
+in_block(0x140001765, 0x140001720).
+in_block(0x14000176a, 0x140001720).
+in_block(0x14000176f, 0x140001720).
+in_block(0x140001774, 0x140001720).
+in_block(0x140001779, 0x140001720).
+in_block(0x14000177e, 0x140001720).
+in_block(0x140001783, 0x140001720).
+in_block(0x140001788, 0x140001720).
+in_block(0x14000178d, 0x140001720).
+in_block(0x140001792, 0x140001720).
+in_block(0x140001797, 0x140001720).
+in_block(0x14000179c, 0x140001720).
+in_block(0x1400017a1, 0x140001720).
+in_block(0x1400017a6, 0x140001720).
+in_block(0x1400017ab, 0x140001720).
+in_block(0x1400017b0, 0x140001720).
+in_block(0x1400017b5, 0x140001720).
+in_block(0x1400017ba, 0x140001720).
+in_block(0x1400017bf, 0x140001720).
+in_block(0x1400017c1, 0x140001720).
+in_block(0x1400017c6, 0x140001720).
+in_block(0x1400017c8, 0x140001720).
+in_block(0x1400017ca, 0x1400017ca).
+in_block(0x1400017ce, 0x1400017ca).
+in_block(0x1400017cf, 0x1400017cf).
+in_block(0x1400017d4, 0x1400017cf).
+in_block(0x1400017d9, 0x1400017cf).
+in_block(0x1400017dd, 0x1400017cf).
+in_block(0x1400017e0, 0x1400017e0).
+in_block(0x1400017e4, 0x1400017e0).
+in_block(0x1400017e9, 0x1400017e0).
+in_block(0x1400017eb, 0x1400017e0).
+in_block(0x1400017ed, 0x1400017ed).
+in_block(0x1400017f2, 0x1400017ed).
+in_block(0x1400017f4, 0x1400017ed).
+in_block(0x1400017f6, 0x1400017f6).
+in_block(0x1400017fb, 0x1400017f6).
+in_block(0x140001801, 0x140001801).
+in_block(0x140001806, 0x140001801).
+in_block(0x14000180b, 0x140001801).
+in_block(0x140001810, 0x140001801).
+in_block(0x140001815, 0x140001801).
+in_block(0x14000181a, 0x140001801).
+in_block(0x140001820, 0x140001801).
+in_block(0x140001825, 0x140001801).
+in_block(0x140001827, 0x140001801).
+in_block(0x14000182b, 0x140001801).
+in_function(0x140001000, 0x140001000).
+in_function(0x140001009, 0x140001000).
+in_function(0x140001010, 0x140001010).
+in_function(0x140001011, 0x140001010).
+in_function(0x140001014, 0x140001010).
+in_function(0x140001016, 0x140001010).
+in_function(0x14000101a, 0x140001010).
+in_function(0x140001020, 0x140001010).
+in_function(0x140001022, 0x140001010).
+in_function(0x140001026, 0x140001010).
+in_function(0x140001029, 0x140001010).
+in_function(0x14000102b, 0x140001010).
+in_function(0x14000102e, 0x140001010).
+in_function(0x140001030, 0x140001010).
+in_function(0x140001032, 0x140001010).
+in_function(0x140001035, 0x140001010).
+in_function(0x140001039, 0x140001010).
+in_function(0x14000103c, 0x140001010).
+in_function(0x14000103e, 0x140001010).
+in_function(0x140001040, 0x140001010).
+in_function(0x140001045, 0x140001010).
+in_function(0x140001049, 0x140001010).
+in_function(0x14000104c, 0x140001010).
+in_function(0x14000104f, 0x140001010).
+in_function(0x140001054, 0x140001010).
+in_function(0x140001058, 0x140001010).
+in_function(0x14000105b, 0x140001010).
+in_function(0x14000105f, 0x140001010).
+in_function(0x140001062, 0x140001010).
+in_function(0x140001068, 0x140001010).
+in_function(0x14000106c, 0x140001010).
+in_function(0x14000106e, 0x140001010).
+in_function(0x140001071, 0x140001010).
+in_function(0x140001076, 0x140001010).
+in_function(0x140001079, 0x140001010).
+in_function(0x14000107d, 0x140001010).
+in_function(0x140001080, 0x140001010).
+in_function(0x140001083, 0x140001010).
+in_function(0x140001087, 0x140001010).
+in_function(0x14000108a, 0x140001010).
+in_function(0x14000108c, 0x140001010).
+in_function(0x14000108f, 0x140001010).
+in_function(0x140001091, 0x140001010).
+in_function(0x140001096, 0x140001010).
+in_function(0x140001099, 0x140001010).
+in_function(0x14000109c, 0x140001010).
+in_function(0x1400010a0, 0x140001010).
+in_function(0x1400010a4, 0x140001010).
+in_function(0x1400010a8, 0x140001010).
+in_function(0x1400010ab, 0x140001010).
+in_function(0x1400010af, 0x140001010).
+in_function(0x1400010b1, 0x140001010).
+in_function(0x1400010b2, 0x140001010).
+in_function(0x1400010c0, 0x1400010c0).
+in_function(0x1400010c3, 0x1400010c0).
+in_function(0x1400010c5, 0x1400010c0).
+in_function(0x1400010c7, 0x1400010c0).
+in_function(0x1400010ca, 0x1400010c0).
+in_function(0x1400010cf, 0x1400010c0).
+in_function(0x1400010d0, 0x1400010c0).
+in_function(0x1400010d3, 0x1400010c0).
+in_function(0x1400010d6, 0x1400010c0).
+in_function(0x1400010d8, 0x1400010c0).
+in_function(0x1400010db, 0x1400010c0).
+in_function(0x1400010de, 0x1400010c0).
+in_function(0x1400010e0, 0x1400010c0).
+in_function(0x1400010e2, 0x1400010c0).
+in_function(0x1400010e3, 0x1400010c0).
+in_function(0x1400010e8, 0x1400010c0).
+in_function(0x1400010f0, 0x1400010f0).
+in_function(0x1400010f2, 0x1400010f0).
+in_function(0x1400010f3, 0x1400010f0).
+in_function(0x1400010f4, 0x1400010f0).
+in_function(0x1400010f5, 0x1400010f0).
+in_function(0x1400010f9, 0x1400010f0).
+in_function(0x1400010fb, 0x1400010f0).
+in_function(0x140001100, 0x1400010f0).
+in_function(0x140001104, 0x1400010f0).
+in_function(0x140001108, 0x1400010f0).
+in_function(0x14000110a, 0x1400010f0).
+in_function(0x14000110d, 0x1400010f0).
+in_function(0x140001110, 0x1400010f0).
+in_function(0x140001113, 0x1400010f0).
+in_function(0x140001116, 0x1400010f0).
+in_function(0x140001118, 0x1400010f0).
+in_function(0x14000111c, 0x1400010f0).
+in_function(0x140001121, 0x1400010f0).
+in_function(0x140001123, 0x1400010f0).
+in_function(0x140001125, 0x1400010f0).
+in_function(0x140001129, 0x1400010f0).
+in_function(0x14000112c, 0x1400010f0).
+in_function(0x140001130, 0x1400010f0).
+in_function(0x140001131, 0x1400010f0).
+in_function(0x140001132, 0x1400010f0).
+in_function(0x140001133, 0x1400010f0).
+in_function(0x140001135, 0x1400010f0).
+in_function(0x140001140, 0x140001140).
+in_function(0x140001142, 0x140001140).
+in_function(0x140001144, 0x140001140).
+in_function(0x140001146, 0x140001140).
+in_function(0x140001148, 0x140001140).
+in_function(0x140001149, 0x140001140).
+in_function(0x14000114a, 0x140001140).
+in_function(0x14000114b, 0x140001140).
+in_function(0x14000114f, 0x140001140).
+in_function(0x140001152, 0x140001140).
+in_function(0x140001154, 0x140001140).
+in_function(0x140001157, 0x140001140).
+in_function(0x14000115a, 0x140001140).
+in_function(0x140001161, 0x140001140).
+in_function(0x140001165, 0x140001140).
+in_function(0x140001168, 0x140001140).
+in_function(0x14000116a, 0x140001140).
+in_function(0x14000116c, 0x140001140).
+in_function(0x140001171, 0x140001140).
+in_function(0x140001174, 0x140001140).
+in_function(0x140001179, 0x140001140).
+in_function(0x14000117c, 0x140001140).
+in_function(0x140001181, 0x140001140).
+in_function(0x140001184, 0x140001140).
+in_function(0x140001187, 0x140001140).
+in_function(0x140001190, 0x140001140).
+in_function(0x140001194, 0x140001140).
+in_function(0x140001197, 0x140001140).
+in_function(0x14000119c, 0x140001140).
+in_function(0x14000119e, 0x140001140).
+in_function(0x1400011a0, 0x140001140).
+in_function(0x1400011a3, 0x140001140).
+in_function(0x1400011a6, 0x140001140).
+in_function(0x1400011a8, 0x140001140).
+in_function(0x1400011aa, 0x140001140).
+in_function(0x1400011ae, 0x140001140).
+in_function(0x1400011af, 0x140001140).
+in_function(0x1400011b0, 0x140001140).
+in_function(0x1400011b1, 0x140001140).
+in_function(0x1400011b3, 0x140001140).
+in_function(0x1400011b5, 0x140001140).
+in_function(0x1400011b7, 0x140001140).
+in_function(0x1400011b9, 0x140001140).
+in_function(0x1400011ba, 0x140001140).
+in_function(0x1400011bf, 0x140001140).
+in_function(0x1400011c3, 0x140001140).
+in_function(0x1400011c6, 0x140001140).
+in_function(0x1400011c9, 0x140001140).
+in_function(0x1400011d0, 0x1400011d0).
+in_function(0x1400011d1, 0x1400011d0).
+in_function(0x1400011d5, 0x1400011d0).
+in_function(0x1400011d7, 0x1400011d0).
+in_function(0x1400011dc, 0x1400011d0).
+in_function(0x1400011df, 0x1400011d0).
+in_function(0x1400011e1, 0x1400011d0).
+in_function(0x1400011e5, 0x1400011d0).
+in_function(0x1400011e6, 0x1400011d0).
+in_function(0x1400011f0, 0x1400011f0).
+in_function(0x1400011f1, 0x1400011f0).
+in_function(0x1400011f2, 0x1400011f0).
+in_function(0x1400011f6, 0x1400011f0).
+in_function(0x1400011fb, 0x1400011f0).
+in_function(0x140001202, 0x1400011f0).
+in_function(0x140001205, 0x1400011f0).
+in_function(0x14000120b, 0x1400011f0).
+in_function(0x14000120e, 0x1400011f0).
+in_function(0x140001212, 0x1400011f0).
+in_function(0x140001216, 0x1400011f0).
+in_function(0x140001219, 0x1400011f0).
+in_function(0x14000121c, 0x1400011f0).
+in_function(0x140001220, 0x1400011f0).
+in_function(0x140001224, 0x1400011f0).
+in_function(0x140001227, 0x1400011f0).
+in_function(0x140001229, 0x1400011f0).
+in_function(0x14000122c, 0x1400011f0).
+in_function(0x140001231, 0x1400011f0).
+in_function(0x140001235, 0x1400011f0).
+in_function(0x140001237, 0x1400011f0).
+in_function(0x14000123a, 0x1400011f0).
+in_function(0x14000123f, 0x1400011f0).
+in_function(0x140001242, 0x1400011f0).
+in_function(0x140001246, 0x1400011f0).
+in_function(0x14000124a, 0x1400011f0).
+in_function(0x14000124e, 0x1400011f0).
+in_function(0x140001253, 0x1400011f0).
+in_function(0x140001258, 0x1400011f0).
+in_function(0x140001260, 0x1400011f0).
+in_function(0x140001264, 0x1400011f0).
+in_function(0x14000126c, 0x1400011f0).
+in_function(0x14000126f, 0x1400011f0).
+in_function(0x140001277, 0x1400011f0).
+in_function(0x140001280, 0x1400011f0).
+in_function(0x140001286, 0x1400011f0).
+in_function(0x14000128d, 0x1400011f0).
+in_function(0x140001291, 0x1400011f0).
+in_function(0x140001295, 0x1400011f0).
+in_function(0x140001299, 0x1400011f0).
+in_function(0x14000129d, 0x1400011f0).
+in_function(0x1400012a1, 0x1400011f0).
+in_function(0x1400012a5, 0x1400011f0).
+in_function(0x1400012ab, 0x1400011f0).
+in_function(0x1400012b2, 0x1400011f0).
+in_function(0x1400012b6, 0x1400011f0).
+in_function(0x1400012ba, 0x1400011f0).
+in_function(0x1400012bd, 0x1400011f0).
+in_function(0x1400012bf, 0x1400011f0).
+in_function(0x1400012c2, 0x1400011f0).
+in_function(0x1400012c8, 0x1400011f0).
+in_function(0x1400012cc, 0x1400011f0).
+in_function(0x1400012ce, 0x1400011f0).
+in_function(0x1400012d1, 0x1400011f0).
+in_function(0x1400012d4, 0x1400011f0).
+in_function(0x1400012d8, 0x1400011f0).
+in_function(0x1400012dc, 0x1400011f0).
+in_function(0x1400012e0, 0x1400011f0).
+in_function(0x1400012e5, 0x1400011f0).
+in_function(0x1400012ea, 0x1400011f0).
+in_function(0x1400012ee, 0x1400011f0).
+in_function(0x1400012f3, 0x1400011f0).
+in_function(0x1400012fb, 0x1400011f0).
+in_function(0x140001303, 0x1400011f0).
+in_function(0x140001310, 0x1400011f0).
+in_function(0x140001316, 0x1400011f0).
+in_function(0x14000131a, 0x1400011f0).
+in_function(0x14000131e, 0x1400011f0).
+in_function(0x140001322, 0x1400011f0).
+in_function(0x140001328, 0x1400011f0).
+in_function(0x14000132c, 0x1400011f0).
+in_function(0x140001330, 0x1400011f0).
+in_function(0x140001333, 0x1400011f0).
+in_function(0x140001335, 0x1400011f0).
+in_function(0x140001338, 0x1400011f0).
+in_function(0x14000133e, 0x1400011f0).
+in_function(0x140001341, 0x1400011f0).
+in_function(0x140001344, 0x1400011f0).
+in_function(0x140001348, 0x1400011f0).
+in_function(0x14000134a, 0x1400011f0).
+in_function(0x14000134e, 0x1400011f0).
+in_function(0x140001351, 0x1400011f0).
+in_function(0x140001360, 0x1400011f0).
+in_function(0x140001365, 0x1400011f0).
+in_function(0x140001368, 0x1400011f0).
+in_function(0x14000136c, 0x1400011f0).
+in_function(0x14000136f, 0x1400011f0).
+in_function(0x140001372, 0x1400011f0).
+in_function(0x140001375, 0x1400011f0).
+in_function(0x140001377, 0x1400011f0).
+in_function(0x14000137a, 0x1400011f0).
+in_function(0x14000137e, 0x1400011f0).
+in_function(0x140001380, 0x1400011f0).
+in_function(0x140001384, 0x1400011f0).
+in_function(0x140001388, 0x1400011f0).
+in_function(0x140001390, 0x1400011f0).
+in_function(0x140001394, 0x1400011f0).
+in_function(0x14000139a, 0x1400011f0).
+in_function(0x14000139d, 0x1400011f0).
+in_function(0x1400013a2, 0x1400011f0).
+in_function(0x1400013a6, 0x1400011f0).
+in_function(0x1400013ab, 0x1400011f0).
+in_function(0x1400013b0, 0x1400011f0).
+in_function(0x1400013b4, 0x1400011f0).
+in_function(0x1400013b9, 0x1400011f0).
+in_function(0x1400013be, 0x1400011f0).
+in_function(0x1400013c2, 0x1400011f0).
+in_function(0x1400013c6, 0x1400011f0).
+in_function(0x1400013ca, 0x1400011f0).
+in_function(0x1400013ce, 0x1400011f0).
+in_function(0x1400013d2, 0x1400011f0).
+in_function(0x1400013d6, 0x1400011f0).
+in_function(0x1400013da, 0x1400011f0).
+in_function(0x1400013dd, 0x1400011f0).
+in_function(0x1400013df, 0x1400011f0).
+in_function(0x1400013e3, 0x1400011f0).
+in_function(0x1400013e7, 0x1400011f0).
+in_function(0x1400013e8, 0x1400011f0).
+in_function(0x1400013e9, 0x1400011f0).
+in_function(0x1400013f0, 0x1400013f0).
+in_function(0x1400013f1, 0x1400013f0).
+in_function(0x1400013f5, 0x1400013f0).
+in_function(0x1400013f8, 0x1400013f0).
+in_function(0x1400013fd, 0x1400013f0).
+in_function(0x140001402, 0x1400013f0).
+in_function(0x140001407, 0x1400013f0).
+in_function(0x140001409, 0x1400013f0).
+in_function(0x14000140c, 0x1400013f0).
+in_function(0x140001412, 0x1400013f0).
+in_function(0x140001418, 0x1400013f0).
+in_function(0x14000141c, 0x1400013f0).
+in_function(0x14000141d, 0x1400013f0).
+in_function(0x140001420, 0x140001420).
+in_function(0x140001424, 0x140001420).
+in_function(0x140001429, 0x140001420).
+in_function(0x14000142e, 0x140001420).
+in_function(0x140001433, 0x140001420).
+in_function(0x140001437, 0x140001420).
+in_function(0x140001440, 0x140001440).
+in_function(0x140001441, 0x140001440).
+in_function(0x140001448, 0x140001440).
+in_function(0x140001450, 0x140001440).
+in_function(0x140001453, 0x140001440).
+in_function(0x14000145b, 0x140001440).
+in_function(0x140001463, 0x140001440).
+in_function(0x14000146b, 0x140001440).
+in_function(0x140001470, 0x140001440).
+in_function(0x140001475, 0x140001440).
+in_function(0x14000147a, 0x140001440).
+in_function(0x140001486, 0x140001440).
+in_function(0x14000148d, 0x140001440).
+in_function(0x140001495, 0x140001440).
+in_function(0x14000149b, 0x140001440).
+in_function(0x14000149e, 0x140001440).
+in_function(0x1400014a3, 0x140001440).
+in_function(0x1400014a8, 0x140001440).
+in_function(0x1400014ad, 0x140001440).
+in_function(0x1400014b2, 0x140001440).
+in_function(0x1400014ba, 0x140001440).
+in_function(0x1400014bf, 0x140001440).
+in_function(0x1400014c4, 0x140001440).
+in_function(0x1400014c9, 0x140001440).
+in_function(0x1400014ce, 0x140001440).
+in_function(0x1400014d6, 0x140001440).
+in_function(0x1400014de, 0x140001440).
+in_function(0x1400014e1, 0x140001440).
+in_function(0x1400014e3, 0x140001440).
+in_function(0x1400014e6, 0x140001440).
+in_function(0x1400014e9, 0x140001440).
+in_function(0x1400014eb, 0x140001440).
+in_function(0x1400014f3, 0x140001440).
+in_function(0x1400014fa, 0x140001440).
+in_function(0x1400014fb, 0x140001440).
+in_function(0x140001500, 0x140001500).
+in_function(0x140001502, 0x140001500).
+in_function(0x140001503, 0x140001500).
+in_function(0x140001504, 0x140001500).
+in_function(0x140001505, 0x140001500).
+in_function(0x14000150c, 0x140001500).
+in_function(0x140001513, 0x140001500).
+in_function(0x140001518, 0x140001500).
+in_function(0x14000151e, 0x140001500).
+in_function(0x140001521, 0x140001500).
+in_function(0x140001526, 0x140001500).
+in_function(0x14000152b, 0x140001500).
+in_function(0x140001530, 0x140001500).
+in_function(0x140001535, 0x140001500).
+in_function(0x140001538, 0x140001500).
+in_function(0x14000153a, 0x140001500).
+in_function(0x14000153d, 0x140001500).
+in_function(0x140001544, 0x140001500).
+in_function(0x140001549, 0x140001500).
+in_function(0x14000154f, 0x140001500).
+in_function(0x140001552, 0x140001500).
+in_function(0x140001557, 0x140001500).
+in_function(0x14000155e, 0x140001500).
+in_function(0x140001563, 0x140001500).
+in_function(0x140001569, 0x140001500).
+in_function(0x14000156c, 0x140001500).
+in_function(0x140001571, 0x140001500).
+in_function(0x140001578, 0x140001500).
+in_function(0x14000157b, 0x140001500).
+in_function(0x14000157e, 0x140001500).
+in_function(0x140001581, 0x140001500).
+in_function(0x140001584, 0x140001500).
+in_function(0x140001587, 0x140001500).
+in_function(0x14000158a, 0x140001500).
+in_function(0x14000158d, 0x140001500).
+in_function(0x140001590, 0x140001500).
+in_function(0x140001597, 0x140001500).
+in_function(0x14000159f, 0x140001500).
+in_function(0x1400015a5, 0x140001500).
+in_function(0x1400015a8, 0x140001500).
+in_function(0x1400015ad, 0x140001500).
+in_function(0x1400015b6, 0x140001500).
+in_function(0x1400015bb, 0x140001500).
+in_function(0x1400015c0, 0x140001500).
+in_function(0x1400015c5, 0x140001500).
+in_function(0x1400015c8, 0x140001500).
+in_function(0x1400015cb, 0x140001500).
+in_function(0x1400015d1, 0x140001500).
+in_function(0x1400015d3, 0x140001500).
+in_function(0x1400015d5, 0x140001500).
+in_function(0x1400015d7, 0x140001500).
+in_function(0x1400015de, 0x140001500).
+in_function(0x1400015e3, 0x140001500).
+in_function(0x1400015e9, 0x140001500).
+in_function(0x1400015ec, 0x140001500).
+in_function(0x1400015f1, 0x140001500).
+in_function(0x1400015f6, 0x140001500).
+in_function(0x1400015fb, 0x140001500).
+in_function(0x140001603, 0x140001500).
+in_function(0x14000160a, 0x140001500).
+in_function(0x14000160d, 0x140001500).
+in_function(0x140001613, 0x140001500).
+in_function(0x140001615, 0x140001500).
+in_function(0x14000161c, 0x140001500).
+in_function(0x14000161d, 0x140001500).
+in_function(0x14000161e, 0x140001500).
+in_function(0x14000161f, 0x140001500).
+in_function(0x140001621, 0x140001500).
+in_function(0x140001630, 0x140001630).
+in_function(0x140001634, 0x140001630).
+in_function(0x140001639, 0x140001630).
+in_function(0x14000163e, 0x140001630).
+in_function(0x140001643, 0x140001630).
+in_function(0x140001648, 0x140001630).
+in_function(0x14000164d, 0x140001630).
+in_function(0x140001652, 0x140001630).
+in_function(0x140001657, 0x140001630).
+in_function(0x14000165c, 0x140001630).
+in_function(0x140001661, 0x140001630).
+in_function(0x140001666, 0x140001630).
+in_function(0x14000166b, 0x140001630).
+in_function(0x140001670, 0x140001630).
+in_function(0x140001675, 0x140001630).
+in_function(0x14000167c, 0x140001630).
+in_function(0x140001682, 0x140001630).
+in_function(0x140001687, 0x140001630).
+in_function(0x14000168a, 0x140001630).
+in_function(0x140001690, 0x140001630).
+in_function(0x140001697, 0x140001630).
+in_function(0x14000169b, 0x140001630).
+in_function(0x1400016a0, 0x1400016a0).
+in_function(0x1400016a1, 0x1400016a0).
+in_function(0x1400016a5, 0x1400016a0).
+in_function(0x1400016ac, 0x1400016a0).
+in_function(0x1400016b1, 0x1400016a0).
+in_function(0x1400016b7, 0x1400016a0).
+in_function(0x1400016ba, 0x1400016a0).
+in_function(0x1400016bf, 0x1400016a0).
+in_function(0x1400016c1, 0x1400016a0).
+in_function(0x1400016c6, 0x1400016a0).
+in_function(0x1400016c9, 0x1400016a0).
+in_function(0x1400016cf, 0x1400016a0).
+in_function(0x1400016d3, 0x1400016a0).
+in_function(0x1400016d4, 0x1400016a0).
+in_function(0x1400016e0, 0x1400016e0).
+in_function(0x1400016e3, 0x1400016e0).
+in_function(0x1400016e5, 0x1400016e0).
+in_function(0x1400016e7, 0x1400016e0).
+in_function(0x1400016ea, 0x1400016e0).
+in_function(0x1400016ec, 0x1400016e0).
+in_function(0x1400016f0, 0x1400016e0).
+in_function(0x1400016f4, 0x1400016e0).
+in_function(0x1400016f7, 0x1400016e0).
+in_function(0x1400016f9, 0x1400016e0).
+in_function(0x1400016fc, 0x1400016e0).
+in_function(0x1400016ff, 0x1400016e0).
+in_function(0x140001701, 0x1400016e0).
+in_function(0x140001703, 0x1400016e0).
+in_function(0x140001705, 0x1400016e0).
+in_function(0x140001707, 0x1400016e0).
+in_function(0x14000170d, 0x1400016e0).
+in_function(0x14000170f, 0x1400016e0).
+in_function(0x140001711, 0x1400016e0).
+in_function(0x140001714, 0x1400016e0).
+in_function(0x140001720, 0x140001720).
+in_function(0x140001724, 0x140001720).
+in_function(0x140001729, 0x140001720).
+in_function(0x14000172e, 0x140001720).
+in_function(0x140001733, 0x140001720).
+in_function(0x140001738, 0x140001720).
+in_function(0x14000173d, 0x140001720).
+in_function(0x140001742, 0x140001720).
+in_function(0x140001747, 0x140001720).
+in_function(0x14000174c, 0x140001720).
+in_function(0x140001751, 0x140001720).
+in_function(0x140001756, 0x140001720).
+in_function(0x14000175b, 0x140001720).
+in_function(0x140001760, 0x140001720).
+in_function(0x140001765, 0x140001720).
+in_function(0x14000176a, 0x140001720).
+in_function(0x14000176f, 0x140001720).
+in_function(0x140001774, 0x140001720).
+in_function(0x140001779, 0x140001720).
+in_function(0x14000177e, 0x140001720).
+in_function(0x140001783, 0x140001720).
+in_function(0x140001788, 0x140001720).
+in_function(0x14000178d, 0x140001720).
+in_function(0x140001792, 0x140001720).
+in_function(0x140001797, 0x140001720).
+in_function(0x14000179c, 0x140001720).
+in_function(0x1400017a1, 0x140001720).
+in_function(0x1400017a6, 0x140001720).
+in_function(0x1400017ab, 0x140001720).
+in_function(0x1400017b0, 0x140001720).
+in_function(0x1400017b5, 0x140001720).
+in_function(0x1400017ba, 0x140001720).
+in_function(0x1400017bf, 0x140001720).
+in_function(0x1400017c1, 0x140001720).
+in_function(0x1400017c6, 0x140001720).
+in_function(0x1400017c8, 0x140001720).
+in_function(0x1400017ca, 0x140001720).
+in_function(0x1400017ce, 0x140001720).
+in_function(0x1400017cf, 0x140001720).
+in_function(0x1400017d4, 0x140001720).
+in_function(0x1400017d9, 0x140001720).
+in_function(0x1400017dd, 0x140001720).
+in_function(0x1400017e0, 0x1400017e0).
+in_function(0x1400017e4, 0x1400017e0).
+in_function(0x1400017e9, 0x1400017e0).
+in_function(0x1400017eb, 0x1400017e0).
+in_function(0x1400017ed, 0x1400017e0).
+in_function(0x1400017f2, 0x1400017e0).
+in_function(0x1400017f4, 0x1400017e0).
+in_function(0x1400017f6, 0x1400017e0).
+in_function(0x1400017fb, 0x1400017e0).
+in_function(0x140001801, 0x1400017e0).
+in_function(0x140001806, 0x1400017e0).
+in_function(0x14000180b, 0x1400017e0).
+in_function(0x140001810, 0x1400017e0).
+in_function(0x140001815, 0x1400017e0).
+in_function(0x14000181a, 0x1400017e0).
+in_function(0x140001820, 0x1400017e0).
+in_function(0x140001825, 0x1400017e0).
+in_function(0x140001827, 0x1400017e0).
+in_function(0x14000182b, 0x1400017e0).
+in_loop(0x140001040, 0x140001040).
+in_loop(0x1400010d0, 0x1400010d0).
+in_loop(0x140001110, 0x140001110).
+in_loop(0x140001118, 0x140001110).
+in_loop(0x140001190, 0x140001190).
+in_loop(0x1400011a0, 0x140001190).
+in_loop(0x140001280, 0x140001280).
+in_loop(0x140001310, 0x140001310).
+in_loop(0x140001360, 0x140001360).
+in_loop(0x140001390, 0x140001390).
+in_loop(0x1400016f0, 0x1400016f0).
+insn(0x140001000, "mov").
+insn(0x140001009, "ret").
+insn(0x140001010, "push").
+insn(0x140001011, "movzx").
+insn(0x140001014, "xor").
+insn(0x140001016, "cmp").
+insn(0x14000101a, "jb").
+insn(0x140001020, "shr").
+insn(0x140001022, "mov").
+insn(0x140001026, "cmp").
+insn(0x140001029, "jne").
+insn(0x14000102b, "xor").
+insn(0x14000102e, "xor").
+insn(0x140001030, "jmp").
+insn(0x140001032, "mov").
+insn(0x140001035, "and").
+insn(0x140001039, "xor").
+insn(0x14000103c, "xor").
+insn(0x14000103e, "nop").
+insn(0x140001040, "movzx").
+insn(0x140001045, "lea").
+insn(0x140001049, "mov").
+insn(0x14000104c, "or").
+insn(0x14000104f, "cmp").
+insn(0x140001054, "cmovae").
+insn(0x140001058, "rol").
+insn(0x14000105b, "movzx").
+insn(0x14000105f, "add").
+insn(0x140001062, "movzx").
+insn(0x140001068, "lea").
+insn(0x14000106c, "mov").
+insn(0x14000106e, "or").
+insn(0x140001071, "cmp").
+insn(0x140001076, "cmovae").
+insn(0x140001079, "rol").
+insn(0x14000107d, "movzx").
+insn(0x140001080, "add").
+insn(0x140001083, "add").
+insn(0x140001087, "cmp").
+insn(0x14000108a, "jne").
+insn(0x14000108c, "test").
+insn(0x14000108f, "je").
+insn(0x140001091, "movzx").
+insn(0x140001096, "lea").
+insn(0x140001099, "mov").
+insn(0x14000109c, "or").
+insn(0x1400010a0, "cmp").
+insn(0x1400010a4, "cmovae").
+insn(0x1400010a8, "rol").
+insn(0x1400010ab, "movzx").
+insn(0x1400010af, "add").
+insn(0x1400010b1, "pop").
+insn(0x1400010b2, "ret").
+insn(0x1400010c0, "movzx").
+insn(0x1400010c3, "test").
+insn(0x1400010c5, "je").
+insn(0x1400010c7, "inc").
+insn(0x1400010ca, "mov").
+insn(0x1400010cf, "nop").
+insn(0x1400010d0, "rol").
+insn(0x1400010d3, "movzx").
+insn(0x1400010d6, "xor").
+insn(0x1400010d8, "movzx").
+insn(0x1400010db, "inc").
+insn(0x1400010de, "test").
+insn(0x1400010e0, "jne").
+insn(0x1400010e2, "ret").
+insn(0x1400010e3, "mov").
+insn(0x1400010e8, "ret").
+insn(0x1400010f0, "push").
+insn(0x1400010f2, "push").
+insn(0x1400010f3, "push").
+insn(0x1400010f4, "push").
+insn(0x1400010f5, "sub").
+insn(0x1400010f9, "mov").
+insn(0x1400010fb, "call").
+insn(0x140001100, "mov").
+insn(0x140001104, "add").
+insn(0x140001108, "xor").
+insn(0x14000110a, "mov").
+insn(0x14000110d, "nop").
+insn(0x140001110, "mov").
+insn(0x140001113, "cmp").
+insn(0x140001116, "je").
+insn(0x140001118, "lea").
+insn(0x14000111c, "call").
+insn(0x140001121, "cmp").
+insn(0x140001123, "jne").
+insn(0x140001125, "mov").
+insn(0x140001129, "mov").
+insn(0x14000112c, "add").
+insn(0x140001130, "pop").
+insn(0x140001131, "pop").
+insn(0x140001132, "pop").
+insn(0x140001133, "pop").
+insn(0x140001135, "ret").
+insn(0x140001140, "push").
+insn(0x140001142, "push").
+insn(0x140001144, "push").
+insn(0x140001146, "push").
+insn(0x140001148, "push").
+insn(0x140001149, "push").
+insn(0x14000114a, "push").
+insn(0x14000114b, "sub").
+insn(0x14000114f, "test").
+insn(0x140001152, "je").
+insn(0x140001154, "mov").
+insn(0x140001157, "mov").
+insn(0x14000115a, "mov").
+insn(0x140001161, "mov").
+insn(0x140001165, "test").
+insn(0x140001168, "je").
+insn(0x14000116a, "mov").
+insn(0x14000116c, "mov").
+insn(0x140001171, "add").
+insn(0x140001174, "mov").
+insn(0x140001179, "add").
+insn(0x14000117c, "mov").
+insn(0x140001181, "add").
+insn(0x140001184, "xor").
+insn(0x140001187, "nop").
+insn(0x140001190, "mov").
+insn(0x140001194, "add").
+insn(0x140001197, "call").
+insn(0x14000119c, "cmp").
+insn(0x14000119e, "je").
+insn(0x1400011a0, "inc").
+insn(0x1400011a3, "cmp").
+insn(0x1400011a6, "jne").
+insn(0x1400011a8, "xor").
+insn(0x1400011aa, "add").
+insn(0x1400011ae, "pop").
+insn(0x1400011af, "pop").
+insn(0x1400011b0, "pop").
+insn(0x1400011b1, "pop").
+insn(0x1400011b3, "pop").
+insn(0x1400011b5, "pop").
+insn(0x1400011b7, "pop").
+insn(0x1400011b9, "ret").
+insn(0x1400011ba, "movzx").
+insn(0x1400011bf, "mov").
+insn(0x1400011c3, "add").
+insn(0x1400011c6, "mov").
+insn(0x1400011c9, "jmp").
+insn(0x1400011d0, "push").
+insn(0x1400011d1, "sub").
+insn(0x1400011d5, "mov").
+insn(0x1400011d7, "call").
+insn(0x1400011dc, "mov").
+insn(0x1400011df, "mov").
+insn(0x1400011e1, "add").
+insn(0x1400011e5, "pop").
+insn(0x1400011e6, "jmp").
+insn(0x1400011f0, "push").
+insn(0x1400011f1, "push").
+insn(0x1400011f2, "sub").
+insn(0x1400011f6, "movdqa").
+insn(0x1400011fb, "movzx").
+insn(0x140001202, "test").
+insn(0x140001205, "je").
+insn(0x14000120b, "movzx").
+insn(0x14000120e, "cmp").
+insn(0x140001212, "setae").
+insn(0x140001216, "mov").
+insn(0x140001219, "sub").
+insn(0x14000121c, "cmp").
+insn(0x140001220, "setae").
+insn(0x140001224, "test").
+insn(0x140001227, "jne").
+insn(0x140001229, "xor").
+insn(0x14000122c, "jmp").
+insn(0x140001231, "cmp").
+insn(0x140001235, "jae").
+insn(0x140001237, "xor").
+insn(0x14000123a, "jmp").
+insn(0x14000123f, "mov").
+insn(0x140001242, "and").
+insn(0x140001246, "movd").
+insn(0x14000124a, "punpcklbw").
+insn(0x14000124e, "pshuflw").
+insn(0x140001253, "pshufd").
+insn(0x140001258, "movdqa").
+insn(0x140001260, "paddb").
+insn(0x140001264, "movdqa").
+insn(0x14000126c, "xor").
+insn(0x14000126f, "movdqa").
+insn(0x140001277, "nop").
+insn(0x140001280, "movdqu").
+insn(0x140001286, "movdqu").
+insn(0x14000128d, "movdqa").
+insn(0x140001291, "paddb").
+insn(0x140001295, "pxor").
+insn(0x140001299, "movdqa").
+insn(0x14000129d, "paddb").
+insn(0x1400012a1, "pxor").
+insn(0x1400012a5, "movdqu").
+insn(0x1400012ab, "movdqu").
+insn(0x1400012b2, "add").
+insn(0x1400012b6, "paddb").
+insn(0x1400012ba, "cmp").
+insn(0x1400012bd, "jne").
+insn(0x1400012bf, "cmp").
+insn(0x1400012c2, "je").
+insn(0x1400012c8, "test").
+insn(0x1400012cc, "je").
+insn(0x1400012ce, "mov").
+insn(0x1400012d1, "mov").
+insn(0x1400012d4, "and").
+insn(0x1400012d8, "movd").
+insn(0x1400012dc, "punpcklbw").
+insn(0x1400012e0, "pshuflw").
+insn(0x1400012e5, "movd").
+insn(0x1400012ea, "punpcklbw").
+insn(0x1400012ee, "pshuflw").
+insn(0x1400012f3, "por").
+insn(0x1400012fb, "movdqa").
+insn(0x140001303, "nop").
+insn(0x140001310, "movd").
+insn(0x140001316, "movdqa").
+insn(0x14000131a, "paddb").
+insn(0x14000131e, "pxor").
+insn(0x140001322, "movd").
+insn(0x140001328, "add").
+insn(0x14000132c, "paddb").
+insn(0x140001330, "cmp").
+insn(0x140001333, "jne").
+insn(0x140001335, "cmp").
+insn(0x140001338, "je").
+insn(0x14000133e, "mov").
+insn(0x140001341, "mov").
+insn(0x140001344, "and").
+insn(0x140001348, "je").
+insn(0x14000134a, "lea").
+insn(0x14000134e, "mov").
+insn(0x140001351, "nop").
+insn(0x140001360, "movzx").
+insn(0x140001365, "xor").
+insn(0x140001368, "mov").
+insn(0x14000136c, "inc").
+insn(0x14000136f, "inc").
+insn(0x140001372, "dec").
+insn(0x140001375, "jne").
+insn(0x140001377, "sub").
+insn(0x14000137a, "cmp").
+insn(0x14000137e, "ja").
+insn(0x140001380, "add").
+insn(0x140001384, "add").
+insn(0x140001388, "nop").
+insn(0x140001390, "lea").
+insn(0x140001394, "movzx").
+insn(0x14000139a, "xor").
+insn(0x14000139d, "mov").
+insn(0x1400013a2, "lea").
+insn(0x1400013a6, "xor").
+insn(0x1400013ab, "mov").
+insn(0x1400013b0, "lea").
+insn(0x1400013b4, "xor").
+insn(0x1400013b9, "mov").
+insn(0x1400013be, "add").
+insn(0x1400013c2, "xor").
+insn(0x1400013c6, "mov").
+insn(0x1400013ca, "add").
+insn(0x1400013ce, "add").
+insn(0x1400013d2, "add").
+insn(0x1400013d6, "add").
+insn(0x1400013da, "cmp").
+insn(0x1400013dd, "jne").
+insn(0x1400013df, "movaps").
+insn(0x1400013e3, "add").
+insn(0x1400013e7, "pop").
+insn(0x1400013e8, "pop").
+insn(0x1400013e9, "ret").
+insn(0x1400013f0, "push").
+insn(0x1400013f1, "sub").
+insn(0x1400013f5, "mov").
+insn(0x1400013f8, "mov").
+insn(0x1400013fd, "mov").
+insn(0x140001402, "call").
+insn(0x140001407, "xor").
+insn(0x140001409, "mov").
+insn(0x14000140c, "mov").
+insn(0x140001412, "mov").
+insn(0x140001418, "add").
+insn(0x14000141c, "pop").
+insn(0x14000141d, "jmp").
+insn(0x140001420, "sub").
+insn(0x140001424, "mov").
+insn(0x140001429, "mov").
+insn(0x14000142e, "call").
+insn(0x140001433, "add").
+insn(0x140001437, "jmp").
+insn(0x140001440, "push").
+insn(0x140001441, "sub").
+insn(0x140001448, "movaps").
+insn(0x140001450, "xorps").
+insn(0x140001453, "movaps").
+insn(0x14000145b, "movaps").
+insn(0x140001463, "movaps").
+insn(0x14000146b, "movaps").
+insn(0x140001470, "movaps").
+insn(0x140001475, "movaps").
+insn(0x14000147a, "mov").
+insn(0x140001486, "lea").
+insn(0x14000148d, "lea").
+insn(0x140001495, "mov").
+insn(0x14000149b, "mov").
+insn(0x14000149e, "call").
+insn(0x1400014a3, "mov").
+insn(0x1400014a8, "mov").
+insn(0x1400014ad, "call").
+insn(0x1400014b2, "lea").
+insn(0x1400014ba, "mov").
+insn(0x1400014bf, "lea").
+insn(0x1400014c4, "mov").
+insn(0x1400014c9, "movups").
+insn(0x1400014ce, "mov").
+insn(0x1400014d6, "mov").
+insn(0x1400014de, "mov").
+insn(0x1400014e1, "xor").
+insn(0x1400014e3, "xor").
+insn(0x1400014e6, "xor").
+insn(0x1400014e9, "call").
+insn(0x1400014eb, "movaps").
+insn(0x1400014f3, "add").
+insn(0x1400014fa, "pop").
+insn(0x1400014fb, "ret").
+insn(0x140001500, "push").
+insn(0x140001502, "push").
+insn(0x140001503, "push").
+insn(0x140001504, "push").
+insn(0x140001505, "sub").
+insn(0x14000150c, "lea").
+insn(0x140001513, "lea").
+insn(0x140001518, "mov").
+insn(0x14000151e, "mov").
+insn(0x140001521, "call").
+insn(0x140001526, "mov").
+insn(0x14000152b, "mov").
+insn(0x140001530, "call").
+insn(0x140001535, "mov").
+insn(0x140001538, "call").
+insn(0x14000153a, "mov").
+insn(0x14000153d, "lea").
+insn(0x140001544, "lea").
+insn(0x140001549, "mov").
+insn(0x14000154f, "mov").
+insn(0x140001552, "call").
+insn(0x140001557, "lea").
+insn(0x14000155e, "lea").
+insn(0x140001563, "mov").
+insn(0x140001569, "mov").
+insn(0x14000156c, "call").
+insn(0x140001571, "mov").
+insn(0x140001578, "mov").
+insn(0x14000157b, "mov").
+insn(0x14000157e, "call").
+insn(0x140001581, "mov").
+insn(0x140001584, "mov").
+insn(0x140001587, "mov").
+insn(0x14000158a, "call").
+insn(0x14000158d, "mov").
+insn(0x140001590, "lea").
+insn(0x140001597, "lea").
+insn(0x14000159f, "mov").
+insn(0x1400015a5, "mov").
+insn(0x1400015a8, "call").
+insn(0x1400015ad, "mov").
+insn(0x1400015b6, "lea").
+insn(0x1400015bb, "mov").
+insn(0x1400015c0, "mov").
+insn(0x1400015c5, "mov").
+insn(0x1400015c8, "xor").
+insn(0x1400015cb, "mov").
+insn(0x1400015d1, "call").
+insn(0x1400015d3, "test").
+insn(0x1400015d5, "jne").
+insn(0x1400015d7, "lea").
+insn(0x1400015de, "lea").
+insn(0x1400015e3, "mov").
+insn(0x1400015e9, "mov").
+insn(0x1400015ec, "call").
+insn(0x1400015f1, "mov").
+insn(0x1400015f6, "mov").
+insn(0x1400015fb, "mov").
+insn(0x140001603, "lea").
+insn(0x14000160a, "xor").
+insn(0x14000160d, "mov").
+insn(0x140001613, "call").
+insn(0x140001615, "add").
+insn(0x14000161c, "pop").
+insn(0x14000161d, "pop").
+insn(0x14000161e, "pop").
+insn(0x14000161f, "pop").
+insn(0x140001621, "ret").
+insn(0x140001630, "sub").
+insn(0x140001634, "mov").
+insn(0x140001639, "mov").
+insn(0x14000163e, "mov").
+insn(0x140001643, "mov").
+insn(0x140001648, "mov").
+insn(0x14000164d, "mov").
+insn(0x140001652, "mov").
+insn(0x140001657, "mov").
+insn(0x14000165c, "mov").
+insn(0x140001661, "mov").
+insn(0x140001666, "mov").
+insn(0x14000166b, "mov").
+insn(0x140001670, "mov").
+insn(0x140001675, "lea").
+insn(0x14000167c, "call").
+insn(0x140001682, "lea").
+insn(0x140001687, "mov").
+insn(0x14000168a, "call").
+insn(0x140001690, "mov").
+insn(0x140001697, "add").
+insn(0x14000169b, "ret").
+insn(0x1400016a0, "push").
+insn(0x1400016a1, "sub").
+insn(0x1400016a5, "lea").
+insn(0x1400016ac, "lea").
+insn(0x1400016b1, "mov").
+insn(0x1400016b7, "mov").
+insn(0x1400016ba, "call").
+insn(0x1400016bf, "xor").
+insn(0x1400016c1, "mov").
+insn(0x1400016c6, "mov").
+insn(0x1400016c9, "call").
+insn(0x1400016cf, "add").
+insn(0x1400016d3, "pop").
+insn(0x1400016d4, "ret").
+insn(0x1400016e0, "movzx").
+insn(0x1400016e3, "test").
+insn(0x1400016e5, "je").
+insn(0x1400016e7, "inc").
+insn(0x1400016ea, "xor").
+insn(0x1400016ec, "nop").
+insn(0x1400016f0, "movzx").
+insn(0x1400016f4, "movzx").
+insn(0x1400016f7, "add").
+insn(0x1400016f9, "movzx").
+insn(0x1400016fc, "inc").
+insn(0x1400016ff, "test").
+insn(0x140001701, "jne").
+insn(0x140001703, "jmp").
+insn(0x140001705, "xor").
+insn(0x140001707, "mov").
+insn(0x14000170d, "xor").
+insn(0x14000170f, "test").
+insn(0x140001711, "sete").
+insn(0x140001714, "ret").
+insn(0x140001720, "sub").
+insn(0x140001724, "mov").
+insn(0x140001729, "mov").
+insn(0x14000172e, "mov").
+insn(0x140001733, "mov").
+insn(0x140001738, "mov").
+insn(0x14000173d, "mov").
+insn(0x140001742, "mov").
+insn(0x140001747, "mov").
+insn(0x14000174c, "mov").
+insn(0x140001751, "mov").
+insn(0x140001756, "mov").
+insn(0x14000175b, "mov").
+insn(0x140001760, "mov").
+insn(0x140001765, "mov").
+insn(0x14000176a, "mov").
+insn(0x14000176f, "mov").
+insn(0x140001774, "mov").
+insn(0x140001779, "mov").
+insn(0x14000177e, "mov").
+insn(0x140001783, "mov").
+insn(0x140001788, "mov").
+insn(0x14000178d, "mov").
+insn(0x140001792, "mov").
+insn(0x140001797, "mov").
+insn(0x14000179c, "mov").
+insn(0x1400017a1, "mov").
+insn(0x1400017a6, "mov").
+insn(0x1400017ab, "mov").
+insn(0x1400017b0, "mov").
+insn(0x1400017b5, "lea").
+insn(0x1400017ba, "call").
+insn(0x1400017bf, "mov").
+insn(0x1400017c1, "mov").
+insn(0x1400017c6, "test").
+insn(0x1400017c8, "je").
+insn(0x1400017ca, "add").
+insn(0x1400017ce, "ret").
+insn(0x1400017cf, "lea").
+insn(0x1400017d4, "call").
+insn(0x1400017d9, "add").
+insn(0x1400017dd, "ret").
+insn(0x1400017e0, "sub").
+insn(0x1400017e4, "call").
+insn(0x1400017e9, "test").
+insn(0x1400017eb, "jne").
+insn(0x1400017ed, "call").
+insn(0x1400017f2, "test").
+insn(0x1400017f4, "je").
+insn(0x1400017f6, "mov").
+insn(0x1400017fb, "call").
+insn(0x140001801, "call").
+insn(0x140001806, "call").
+insn(0x14000180b, "call").
+insn(0x140001810, "mov").
+insn(0x140001815, "call").
+insn(0x14000181a, "mov").
+insn(0x140001820, "call").
+insn(0x140001825, "xor").
+insn(0x140001827, "add").
+insn(0x14000182b, "jmp").
+insn_characteristic(0x140001000, "gs_access").
+insn_characteristic(0x140001000, "peb_access").
+insn_characteristic(0x1400010d6, "nzxor").
+insn_characteristic(0x140001295, "nzxor").
+insn_characteristic(0x1400012a1, "nzxor").
+insn_characteristic(0x14000131e, "nzxor").
+insn_characteristic(0x140001365, "nzxor").
+insn_characteristic(0x14000139a, "nzxor").
+insn_characteristic(0x1400013a6, "nzxor").
+insn_characteristic(0x1400013b4, "nzxor").
+insn_characteristic(0x1400013c2, "nzxor").
+insn_characteristic(0x1400014e9, "indirect_call").
+insn_characteristic(0x140001538, "indirect_call").
+insn_characteristic(0x1400015d1, "indirect_call").
+insn_characteristic(0x140001613, "indirect_call").
+insn_characteristic(0x1400016c9, "indirect_call").
+library("kernel32.dll").
+loop(0x140001040, 0x140001010).
+loop(0x1400010d0, 0x1400010c0).
+loop(0x140001110, 0x1400010f0).
+loop(0x140001190, 0x140001140).
+loop(0x140001280, 0x1400011f0).
+loop(0x140001310, 0x1400011f0).
+loop(0x140001360, 0x1400011f0).
+loop(0x140001390, 0x1400011f0).
+loop(0x1400016f0, 0x1400016e0).
+memory(0x53c2e0a1dc1ad378, 0x140003008).
+memory(0x581b30946c00b914, 0x140003010).
+memory(0x7510f65c1272300c, 0x140003000).
+mixed_expression(0x14000108a, 8, 8).
+mixed_expression(0x1400010e2, 6, 6).
+mixed_expression(0x140001227, 8, 8).
+no_return(0x1400017e0).
+operand_number(0x140001016, 1, 2).
+operand_number(0x140001020, 1, 1).
+operand_number(0x140001026, 1, 1).
+operand_number(0x140001035, 1, 0xfffffffe).
+operand_number(0x140001045, 1, 0xffffffbf).
+operand_number(0x14000104c, 1, 32).
+operand_number(0x14000104f, 1, 26).
+operand_number(0x140001058, 1, 19).
+operand_number(0x140001068, 1, 0xffffffbf).
+operand_number(0x14000106e, 1, 32).
+operand_number(0x140001071, 1, 26).
+operand_number(0x140001079, 1, 19).
+operand_number(0x140001083, 1, 2).
+operand_number(0x14000108c, 1, 1).
+operand_number(0x140001096, 1, 0xffffffbf).
+operand_number(0x14000109c, 1, 32).
+operand_number(0x1400010a0, 1, 26).
+operand_number(0x1400010a8, 1, 19).
+operand_number(0x1400010ca, 1, 0x9e3779b9).
+operand_number(0x1400010d0, 1, 7).
+operand_number(0x1400010e3, 1, 0x9e3779b9).
+operand_number(0x140001104, 1, 16).
+operand_number(0x140001118, 1, 88).
+operand_number(0x14000120e, 1, 4).
+operand_number(0x14000121c, 1, 32).
+operand_number(0x140001231, 1, 32).
+operand_number(0x140001242, 1, 0xffffffffffffffe0).
+operand_number(0x14000124e, 2, 0).
+operand_number(0x140001253, 2, 68).
+operand_number(0x1400012b2, 1, 32).
+operand_number(0x1400012c8, 1, 28).
+operand_number(0x1400012d4, 1, 0xfffffffffffffffc).
+operand_number(0x1400012e0, 2, 0).
+operand_number(0x1400012ee, 2, 0).
+operand_number(0x140001328, 1, 4).
+operand_number(0x140001344, 1, 3).
+operand_number(0x14000134a, 1, 0).
+operand_number(0x14000137a, 1, 0xfffffffffffffffc).
+operand_number(0x140001380, 1, 3).
+operand_number(0x140001384, 1, 3).
+operand_number(0x140001390, 1, 0).
+operand_number(0x1400013a2, 1, 1).
+operand_number(0x1400013b0, 1, 2).
+operand_number(0x1400013be, 1, 3).
+operand_number(0x1400013ca, 1, 0xfffffffffffffffc).
+operand_number(0x1400013ce, 1, 4).
+operand_number(0x1400013d2, 1, 4).
+operand_number(0x1400013d6, 1, 4).
+operand_number(0x1400013f8, 1, 0x8fecd63f).
+operand_number(0x1400013fd, 1, 0xf2e38989).
+operand_number(0x14000140c, 1, 0x3000).
+operand_number(0x140001412, 1, 64).
+operand_number(0x140001424, 1, 0x8fecd63f).
+operand_number(0x140001429, 1, 0x493471be).
+operand_number(0x14000147a, 1, 0).
+operand_number(0x140001495, 1, 28).
+operand_number(0x1400014a3, 1, 0x8fecd63f).
+operand_number(0x1400014a8, 1, 0x3eec6c21).
+operand_number(0x1400014ce, 1, 0).
+operand_number(0x1400014d6, 1, 0).
+operand_number(0x140001518, 1, 13).
+operand_number(0x140001526, 1, 0x8fecd63f).
+operand_number(0x14000152b, 1, 0x53356351).
+operand_number(0x140001549, 1, 14).
+operand_number(0x140001563, 1, 15).
+operand_number(0x14000159f, 1, 46).
+operand_number(0x1400015ad, 1, 0).
+operand_number(0x1400015c0, 1, 0x80000001).
+operand_number(0x1400015cb, 1, 2).
+operand_number(0x1400015e3, 1, 28).
+operand_number(0x1400015fb, 1, 28).
+operand_number(0x14000160d, 1, 1).
+operand_number(0x140001634, 1, 67).
+operand_number(0x140001639, 1, 114).
+operand_number(0x14000163e, 1, 101).
+operand_number(0x140001643, 1, 97).
+operand_number(0x140001648, 1, 116).
+operand_number(0x14000164d, 1, 101).
+operand_number(0x140001652, 1, 77).
+operand_number(0x140001657, 1, 117).
+operand_number(0x14000165c, 1, 116).
+operand_number(0x140001661, 1, 101).
+operand_number(0x140001666, 1, 120).
+operand_number(0x14000166b, 1, 65).
+operand_number(0x140001670, 1, 0).
+operand_number(0x1400016b1, 1, 20).
+operand_number(0x1400016c1, 1, 1).
+operand_number(0x140001724, 1, 86).
+operand_number(0x140001729, 1, 66).
+operand_number(0x14000172e, 1, 111).
+operand_number(0x140001733, 1, 120).
+operand_number(0x140001738, 1, 83).
+operand_number(0x14000173d, 1, 101).
+operand_number(0x140001742, 1, 114).
+operand_number(0x140001747, 1, 118).
+operand_number(0x14000174c, 1, 105).
+operand_number(0x140001751, 1, 99).
+operand_number(0x140001756, 1, 101).
+operand_number(0x14000175b, 1, 46).
+operand_number(0x140001760, 1, 101).
+operand_number(0x140001765, 1, 120).
+operand_number(0x14000176a, 1, 101).
+operand_number(0x14000176f, 1, 0).
+operand_number(0x140001774, 1, 118).
+operand_number(0x140001779, 1, 109).
+operand_number(0x14000177e, 1, 116).
+operand_number(0x140001783, 1, 111).
+operand_number(0x140001788, 1, 111).
+operand_number(0x14000178d, 1, 108).
+operand_number(0x140001792, 1, 115).
+operand_number(0x140001797, 1, 100).
+operand_number(0x14000179c, 1, 46).
+operand_number(0x1400017a1, 1, 101).
+operand_number(0x1400017a6, 1, 120).
+operand_number(0x1400017ab, 1, 101).
+operand_number(0x1400017b0, 1, 0).
+operand_number(0x1400017c1, 1, 1).
+operand_number(0x1400017f6, 1, 1).
+operand_number(0x140001810, 1, 0x1000).
+operand_offset(0x140001011, 1, 0).
+operand_offset(0x140001022, 1, 8).
+operand_offset(0x140001040, 1, 0).
+operand_offset(0x140001045, 1, 0xffffffffffffffbf).
+operand_offset(0x140001062, 1, 2).
+operand_offset(0x140001068, 1, 0xffffffffffffffbf).
+operand_offset(0x140001083, 1, 2).
+operand_offset(0x140001091, 1, 0).
+operand_offset(0x140001096, 1, 0xffffffffffffffbf).
+operand_offset(0x1400010c0, 1, 0).
+operand_offset(0x1400010d8, 1, 0).
+operand_offset(0x140001100, 1, 24).
+operand_offset(0x140001104, 1, 16).
+operand_offset(0x14000110d, 0, 0).
+operand_offset(0x140001110, 1, 0).
+operand_offset(0x140001118, 1, 88).
+operand_offset(0x140001125, 1, 48).
+operand_offset(0x140001157, 1, 60).
+operand_offset(0x14000115a, 1, 136).
+operand_offset(0x140001161, 1, 24).
+operand_offset(0x14000116c, 1, 28).
+operand_offset(0x140001174, 1, 32).
+operand_offset(0x14000117c, 1, 36).
+operand_offset(0x140001187, 0, 0).
+operand_offset(0x140001190, 1, 0).
+operand_offset(0x1400011ba, 1, 0).
+operand_offset(0x1400011bf, 1, 0).
+operand_offset(0x140001277, 0, 0).
+operand_offset(0x140001280, 1, 0).
+operand_offset(0x140001286, 1, 16).
+operand_offset(0x1400012a5, 0, 0).
+operand_offset(0x1400012ab, 0, 16).
+operand_offset(0x1400012b2, 1, 32).
+operand_offset(0x140001303, 0, 0).
+operand_offset(0x140001310, 1, 0).
+operand_offset(0x140001322, 0, 0).
+operand_offset(0x140001328, 1, 4).
+operand_offset(0x14000134a, 1, 0).
+operand_offset(0x140001351, 0, 0).
+operand_offset(0x140001360, 1, 0).
+operand_offset(0x140001368, 0, 0).
+operand_offset(0x140001380, 1, 3).
+operand_offset(0x140001384, 1, 3).
+operand_offset(0x140001388, 0, 0).
+operand_offset(0x140001390, 1, 0).
+operand_offset(0x140001394, 1, 0xfffffffffffffffd).
+operand_offset(0x14000139d, 0, 0xfffffffffffffffd).
+operand_offset(0x1400013a2, 1, 1).
+operand_offset(0x1400013a6, 1, 0xfffffffffffffffe).
+operand_offset(0x1400013ab, 0, 0xfffffffffffffffe).
+operand_offset(0x1400013b0, 1, 2).
+operand_offset(0x1400013b4, 1, 0xffffffffffffffff).
+operand_offset(0x1400013b9, 0, 0xffffffffffffffff).
+operand_offset(0x1400013be, 1, 3).
+operand_offset(0x1400013c2, 1, 0).
+operand_offset(0x1400013c6, 0, 0).
+operand_offset(0x1400013ce, 1, 4).
+operand_offset(0x1400013d2, 1, 4).
+operand_offset(0x1400013d6, 1, 4).
+operand_offset(0x1400016e0, 1, 0).
+operand_offset(0x1400016ec, 0, 0).
+operand_offset(0x1400016f0, 1, 0xffffffffffffffff).
+operand_offset(0x1400016f9, 1, 0).
+os("windows").
+packing_sign("only_loader_imports", "").
+param(0x140001010, 0, 0x44ce44642cc690e7).
+param(0x140001010, 2, 0x75d02e9c19b178a6).
+param(0x140001010, 3, 0x4e5123b81026fc86).
+param(0x1400010c0, 0, 0x6176b5a39bd6f35f).
+param(0x1400010f0, 0, 0x579bd489aab72d7).
+param(0x140001140, 0, 0x5c9922c591a67c5f).
+param(0x140001140, 1, 0x4182da99b30f87f).
+param(0x140001140, 2, 0xd9b0cfd7e91541e).
+param(0x140001140, 3, 0x351a17e1881bf03e).
+param(0x1400011d0, 1, 0x68c6ae3307ea79e7).
+param(0x1400011f0, 0, 0x34588b214ecbb097).
+param(0x1400011f0, 1, 0x5bd7960558563cb7).
+param(0x1400011f0, 2, 0x655a75593bb69856).
+param(0x1400011f0, 3, 0xcd9803d45413476).
+param(0x1400013f0, 0, 0x6230dc0e7f6b7f6).
+param(0x1400016e0, 0, 0x681e75e75d70154c).
+param(0x1400016e0, 1, 0x409f6b0353e5992c).
+reference(0x1400011fb, 0x140003000).
+reference(0x140001258, 0x1400020a0).
+reference(0x140001264, 0x1400020b0).
+reference(0x14000126f, 0x1400020c0).
+reference(0x1400012f3, 0x1400020d0).
+reference(0x1400012fb, 0x1400020e0).
+reference(0x140001486, 0x140002000).
+reference(0x14000149e, 0xfff0010000000000) from string_decryption.
+reference(0x14000150c, 0x14000201c).
+reference(0x140001521, 0xfff0010000000020) from string_decryption.
+reference(0x14000153d, 0x140002029).
+reference(0x140001552, 0xfff0010000000030) from string_decryption.
+reference(0x140001557, 0x140002037).
+reference(0x14000156c, 0xfff0010000000040) from string_decryption.
+reference(0x140001571, 0x140002180).
+reference(0x140001590, 0x140002050).
+reference(0x1400015a8, 0xfff0010000000050) from string_decryption.
+reference(0x1400015d7, 0x140002000).
+reference(0x1400015ec, 0xfff0010000000000) from string_decryption.
+reference(0x140001603, 0x1400020f0).
+reference(0x140001675, 0x1400020f9).
+reference(0x14000167c, 0x140002178).
+reference(0x14000167c, 0xfff0010000000080) from stack_strings.
+reference(0x14000168a, 0x140002180).
+reference(0x140001690, 0x140003008).
+reference(0x1400016a5, 0x140002080).
+reference(0x1400016ba, 0xfff0010000000090) from string_decryption.
+reference(0x1400016c9, 0x140003008).
+reference(0x140001707, 0x140003010).
+reference(0x1400017ba, 0xfff00100000000b0) from stack_strings.
+reference(0x1400017ba, 0xfff00100000000c0) from stack_strings.
+reference(0x1400017fb, 0x140002170).
+reference(0x14000181a, 0x140003010).
+reference(0x14000182b, 0x140002170).
+ret(0x1400010fb, 0x61b461bae030123c).
+ret(0x14000111c, 0x41ce95c5649b9ec).
+ret(0x140001197, 0x1e13827c979d369b).
+ret(0x1400011d7, 0x4cd312f210eb30c3).
+ret(0x1400011e6, 0x2f82720b0f87bf71).
+ret(0x140001402, 0x1a4cf4061c7a774d).
+ret(0x14000141d, 0x3695197fd855ff12) from api_hashing.
+ret(0x14000142e, 0x7b474af3775d7516).
+ret(0x140001437, 0x431834c50faf37e2) from api_hashing.
+ret(0x14000149e, 0x44bcfc3f8358586e).
+ret(0x1400014ad, 0x5e248e897b2f7e07).
+ret(0x1400014e9, 0x764b8ea725f558ad).
+ret(0x140001521, 0x5b9aaa5cbe7c9bb6).
+ret(0x140001530, 0x432a62d2e782f628).
+ret(0x140001538, 0x1d765cc62f3f1adc).
+ret(0x140001552, 0x46853bc7214bd4a7).
+ret(0x14000156c, 0x11080fd4d13b3d6e).
+ret(0x14000157e, 0x3da409ba3c39b675).
+ret(0x14000158a, 0x8cd27649181d893).
+ret(0x1400015a8, 0x4b55fb1abb535424).
+ret(0x1400015d1, 0x5f0c127b13e7b5be).
+ret(0x1400015ec, 0x51829dd00bf53d2e).
+ret(0x140001613, 0xfa3bce96123780f).
+ret(0x14000167c, 0x2d673ef7fc4ed6eb).
+ret(0x14000168a, 0x41f6319c190d1c8c).
+ret(0x1400016ba, 0x28ae0a8a2eef1bbc).
+ret(0x1400016c9, 0x7c7b18e3cae3a9f).
+ret(0x1400017ba, 0x5ccb4b3762569379).
+ret(0x1400017d4, 0x30e6eee1f4141e04).
+ret(0x1400017e4, 0x5cdc1266902710cc).
+ret(0x1400017ed, 0x436de6b70bde5e00).
+ret(0x140001801, 0x4b87005939b67f24).
+ret(0x140001806, 0x6abcc8f521b21b57).
+ret(0x14000180b, 0x61fddd3e3168fb01).
+ret(0x140001815, 0xbc4f1244ebbf76).
+ret(0x140001820, 0x288b6c81cd1e32f4).
+ret(0x14000182b, 0x721c80bd001776f1).
+return_flow(0x140001197, 0x1c5c8bb68bba5b40, 0x1e13827c979d369b).
+return_flow(0x1400011e6, 0x21b34cb2a1c2f47e, 0x2f82720b0f87bf71).
+return_flow(0x140001402, 0x661cd3c0e7c75e6, 0x1a4cf4061c7a774d).
+return_flow(0x14000142e, 0x661cd3c0e7c75e6, 0x7b474af3775d7516).
+return_flow(0x14000149e, 0x7972b50e5ee838b6, 0x44bcfc3f8358586e).
+return_flow(0x1400014ad, 0x661cd3c0e7c75e6, 0x5e248e897b2f7e07).
+return_flow(0x140001521, 0x7972b50e5ee838b6, 0x5b9aaa5cbe7c9bb6).
+return_flow(0x140001530, 0x661cd3c0e7c75e6, 0x432a62d2e782f628).
+return_flow(0x140001552, 0x7972b50e5ee838b6, 0x46853bc7214bd4a7).
+return_flow(0x14000156c, 0x7972b50e5ee838b6, 0x11080fd4d13b3d6e).
+return_flow(0x1400015a8, 0x7972b50e5ee838b6, 0x4b55fb1abb535424).
+return_flow(0x1400015ec, 0x7972b50e5ee838b6, 0x51829dd00bf53d2e).
+return_flow(0x1400016ba, 0x7972b50e5ee838b6, 0x28ae0a8a2eef1bbc).
+return_flow(0x1400017ba, 0x5e615bdc00b476f9, 0x5ccb4b3762569379).
+return_flow(0x1400017d4, 0x5e615bdc00b476f9, 0x30e6eee1f4141e04).
+return_flow(0x1400017e4, 0x376e7405a0a5523a, 0x5cdc1266902710cc) from recovery.
+return_flow(0x1400017ed, 0x6ef08765ac8bdcb, 0x436de6b70bde5e00).
+return_flow(0x140001801, 0x41b8ea9c91a41481, 0x4b87005939b67f24).
+return_flow(0x140001806, 0x3cf5575bf820fe59, 0x6abcc8f521b21b57).
+return_flow(0x14000180b, 0x779ae5d96afadd50, 0x61fddd3e3168fb01).
+return_flow(0x140001815, 0xfe027cc44b25649, 0xbc4f1244ebbf76) from recovery.
+return_flow(0x140001820, 0x56ade86a05f6bb8a, 0x288b6c81cd1e32f4).
+return_value(0x1400010c0, 0x1c5c8bb68bba5b40).
+return_value(0x140001140, 0x21b34cb2a1c2f47e).
+return_value(0x1400011d0, 0x661cd3c0e7c75e6).
+return_value(0x1400011f0, 0x7972b50e5ee838b6).
+return_value(0x1400013f0, 0xfe027cc44b25649) from recovery.
+return_value(0x140001420, 0x376e7405a0a5523a) from recovery.
+return_value(0x140001440, 0x56ade86a05f6bb8a).
+return_value(0x140001500, 0x779ae5d96afadd50).
+return_value(0x140001630, 0x41b8ea9c91a41481).
+return_value(0x1400016a0, 0x3cf5575bf820fe59).
+return_value(0x1400016e0, 0x5e615bdc00b476f9).
+return_value(0x140001720, 0x6ef08765ac8bdcb).
+return_value(0x1400017e0, 0x4cfbc563ced69eab).
+section(".data", 0x140003000, 0x140003014, "rw-", 286).
+section(".rdata", 0x140002000, 0x1400021d1, "r--", 0x1245).
+section(".text", 0x140001000, 0x140001866, "r-x", 0x18ce).
+stack_address(0xb9aaa6d842355a3, 0x140001500, 0xffffffffffffff5e).
+stack_address(0x10a61904aee81add, 0x1400016a0, 0xffffffffffffffd8).
+stack_address(0x1358456153eaf535, 0x140001720, 0xffffffffffffffe8).
+stack_address(0x16d4c02e5a9b193c, 0x140001440, 0xffffffffffffff38) from recovery.
+stack_address(0x1be40873d1c75b48, 0x140001500, 0xffffffffffffff88).
+stack_address(0x1d84a891bfca59d0, 0x140001500, 0xffffffffffffff79).
+stack_address(0x1e228b7455cc1dbc, 0x140001720, 0xffffffffffffffdb).
+stack_address(0x2af1dfb70d99f519, 0x140001500, 0xffffffffffffff6b).
+stack_address(0x42579c8b282ebfb4, 0x140001440, 0xffffffffffffffc8).
+stack_address(0x4538844d52eafc58, 0x140001500, 0xffffffffffffffa8).
+stack_address(0x50fc9d723dce5684, 0x140001440, 0xffffffffffffffa8) from recovery.
+stack_address(0x5365c19e6436f1f8, 0x140001630, 0xfffffffffffffff3).
+stack_address(0x773b72a8e25475dc, 0x140001500, 0xffffffffffffff50) from recovery.
+string(0x1400020c0, "                ", "ascii").
+string(0x1400020f0, "capibara", "ascii").
+string(0x1400020f9, "kernel32.dll", "ascii").
+string(0xfff0010000000000, "C:\\ProgramData\\capibara.exe", "ascii") from string_decryption.
+string(0xfff0010000000020, "advapi32.dll", "ascii") from string_decryption.
+string(0xfff0010000000030, "RegOpenKeyExA", "ascii") from string_decryption.
+string(0xfff0010000000040, "RegSetValueExA", "ascii") from string_decryption.
+string(0xfff0010000000050, "Software\\Microsoft\\Windows\\CurrentVersion\\Run", "ascii") from string_decryption.
+string(0xfff0010000000080, "CreateMutexA", "ascii") from stack_strings.
+string(0xfff0010000000090, "capibara-test-mutex", "ascii") from string_decryption.
+string(0xfff00100000000b0, "VBoxService.exe", "ascii") from stack_strings.
+string(0xfff00100000000c0, "vmtoolsd.exe", "ascii") from stack_strings.
+tail_call(0x1400011e6).
+tail_call(0x14000141d) from api_hashing.
+tail_call(0x140001437) from api_hashing.
+tail_call(0x14000182b).
+value(0xbc4f1244ebbf76, 0x1400017e0).
+value(0x2c33dbf7fe7774f, 0x140001500) from recovery.
+value(0x3949cc1b5dcdebf, 0x140001500).
+value(0x3aecbabd06addfb, 0x140001440) from recovery.
+value(0x4182da99b30f87f, 0x140001140).
+value(0x41ce95c5649b9ec, 0x1400010f0).
+value(0x53d50020a33b70f, 0x1400016a0).
+value(0x579bd489aab72d7, 0x1400010f0).
+value(0x6230dc0e7f6b7f6, 0x1400013f0).
+value(0x6502139d58cf329, 0x140001500).
+value(0x661cd3c0e7c75e6, 0x1400011d0).
+value(0x6ef08765ac8bdcb, 0x140001720).
+value(0x7c7b18e3cae3a9f, 0x1400016a0).
+value(0x8cd27649181d893, 0x140001500).
+value(0xb9aaa6d842355a3, 0x140001500).
+value(0xcd9803d45413476, 0x1400011f0).
+value(0xd9b0cfd7e91541e, 0x140001140).
+value(0xe7e9717c31f58be, 0x1400017e0).
+value(0xef62bd9ce845dc4, 0x140001630).
+value(0xf1278c2baf1dbc1, 0x1400013f0) from recovery.
+value(0xfa3bce96123780f, 0x140001500).
+value(0xfe027cc44b25649, 0x1400013f0) from recovery.
+value(0x10a61904aee81add, 0x1400016a0).
+value(0x11080fd4d13b3d6e, 0x140001500).
+value(0x1358456153eaf535, 0x140001720).
+value(0x14a1e438eabbffce, 0x140001500).
+value(0x16d4c02e5a9b193c, 0x140001440) from recovery.
+value(0x1741130c2a255a88, 0x140001440) from recovery.
+value(0x1a4cf4061c7a774d, 0x1400013f0).
+value(0x1be40873d1c75b48, 0x140001500).
+value(0x1c5c8bb68bba5b40, 0x1400010c0).
+value(0x1d765cc62f3f1adc, 0x140001500).
+value(0x1d84a891bfca59d0, 0x140001500).
+value(0x1e13827c979d369b, 0x140001140).
+value(0x1e228b7455cc1dbc, 0x140001720).
+value(0x2187e3e83e2130d8, 0x140001500) from recovery.
+value(0x21b34cb2a1c2f47e, 0x140001140).
+value(0x23ec8c7758acfc6e, 0x1400013f0).
+value(0x26be7690af9cff98, 0x140001440) from recovery.
+value(0x288b6c81cd1e32f4, 0x1400017e0).
+value(0x28ae0a8a2eef1bbc, 0x1400016a0).
+value(0x2af1dfb70d99f519, 0x140001500).
+value(0x2cf2cb3ef4017394, 0x140001500).
+value(0x2d673ef7fc4ed6eb, 0x140001630).
+value(0x2f82720b0f87bf71, 0x1400011d0).
+value(0x30e6eee1f4141e04, 0x140001720).
+value(0x3105476cc398d5e9, 0x140001500) from recovery.
+value(0x321a3ad1c2d09bf6, 0x140001500).
+value(0x34588b214ecbb097, 0x1400011f0).
+value(0x351a17e1881bf03e, 0x140001140).
+value(0x3695197fd855ff12, 0x1400013f0) from recovery.
+value(0x376e7405a0a5523a, 0x140001420) from recovery.
+value(0x3cf5575bf820fe59, 0x1400016a0).
+value(0x3da409ba3c39b675, 0x140001500).
+value(0x3f5b911febf5bfcc, 0x1400016a0) from recovery.
+value(0x4082aaf149107af9, 0x140001500) from recovery.
+value(0x409f6b0353e5992c, 0x1400016e0).
+value(0x41979e5648483107, 0x140001500).
+value(0x41b8ea9c91a41481, 0x140001630).
+value(0x41f6319c190d1c8c, 0x140001630).
+value(0x42579c8b282ebfb4, 0x140001440).
+value(0x431834c50faf37e2, 0x140001420) from recovery.
+value(0x431a0ec67b22feff, 0x140001500).
+value(0x432a62d2e782f628, 0x140001500).
+value(0x434284180bb2f6e8, 0x140001440).
+value(0x436de6b70bde5e00, 0x1400017e0).
+value(0x4375ad5daecbdd4a, 0x140001140).
+value(0x44bcfc3f8358586e, 0x140001440).
+value(0x44ce44642cc690e7, 0x140001010).
+value(0x4538844d52eafc58, 0x140001500).
+value(0x46853bc7214bd4a7, 0x140001500).
+value(0x4aa5f94412711e96, 0x140001500).
+value(0x4b55fb1abb535424, 0x140001500).
+value(0x4b87005939b67f24, 0x1400017e0).
+value(0x4cd312f210eb30c3, 0x1400011d0).
+value(0x4cfbc563ced69eab, 0x1400017e0).
+value(0x4e5123b81026fc86, 0x140001010).
+value(0x4ed8f4a4716d54dc, 0x1400016a0) from recovery.
+value(0x50fc9d723dce5684, 0x140001440) from recovery.
+value(0x51829dd00bf53d2e, 0x140001500).
+value(0x5365c19e6436f1f8, 0x140001630).
+value(0x53c2e0a1dc1ad378, 0).
+value(0x544b1331ef80781e, 0x140001500) from recovery.
+value(0x551c72342575ff8e, 0x140001500).
+value(0x5536a11e4003deca, 0x140001440) from recovery.
+value(0x56ade86a05f6bb8a, 0x140001440).
+value(0x56c5257479ccb7de, 0x1400016a0).
+value(0x581b30946c00b914, 0).
+value(0x5a235cc897e8b3a7, 0x140001500).
+value(0x5b6af5cc846872c5, 0x140001500).
+value(0x5b9aaa5cbe7c9bb6, 0x140001500).
+value(0x5bd7960558563cb7, 0x1400011f0).
+value(0x5c9922c591a67c5f, 0x140001140).
+value(0x5ccb4b3762569379, 0x140001720).
+value(0x5cdc1266902710cc, 0x1400017e0).
+value(0x5e248e897b2f7e07, 0x140001440).
+value(0x5e331fbd845b51f4, 0x1400017e0).
+value(0x5e615bdc00b476f9, 0x1400016e0).
+value(0x5f0c127b13e7b5be, 0x140001500).
+value(0x5f7d71fa53ffb51a, 0x140001500) from recovery.
+value(0x6176b5a39bd6f35f, 0x1400010c0).
+value(0x61b461bae030123c, 0x1400010f0).
+value(0x61fddd3e3168fb01, 0x1400017e0).
+value(0x63c876b674f81d2e, 0x140001500) from recovery.
+value(0x643fb547175371b1, 0x1400017e0).
+value(0x655a75593bb69856, 0x1400011f0).
+value(0x660ade621ff41af0, 0x140001440).
+value(0x681e75e75d70154c, 0x1400016e0).
+value(0x68c6ae3307ea79e7, 0x1400011d0).
+value(0x6abcc8f521b21b57, 0x1400017e0).
+value(0x6c92d3aa0ec37ae1, 0x140001420).
+value(0x7017b1b9b00291a0, 0x1400013f0) from recovery.
+value(0x71baaea59c19f619, 0x140001440).
+value(0x721c80bd001776f1, 0x1400017e0).
+value(0x743168274af338eb, 0x140001440) from recovery.
+value(0x7510f65c1272300c, 0).
+value(0x75d02e9c19b178a6, 0x140001010).
+value(0x764b8ea725f558ad, 0x140001440).
+value(0x773b72a8e25475dc, 0x140001500) from recovery.
+value(0x779ae5d96afadd50, 0x140001500).
+value(0x7972b50e5ee838b6, 0x1400011f0).
+value(0x7b474af3775d7516, 0x140001420).
+value(0x7f95153e357a36b0, 0x1400013f0) from recovery.

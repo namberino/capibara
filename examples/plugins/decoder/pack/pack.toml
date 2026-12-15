@@ -1,0 +1,17 @@
+[pack]
+name = "decoder"
+version = "0.1.0"
+schema = "^1.0"
+authors = ["Capibara contributors"]
+license = "Apache-2.0"
+description = "Finds strings that programs decode at run time, with a plugin that runs the calls that decode them."
+
+[[plugin]]
+name = "decode_calls"
+file = "plugins/decoder.wasm"
+description = "Runs each call to a function of the file whose arguments are constants, and reports readable text that the call writes over the file's data."
+
+[[plugin.fact]]
+name = "decoded_string"
+arguments = ["site: int", "text: string"]
+description = "The call at site turns data of the file into the readable text."

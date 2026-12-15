@@ -422,7 +422,7 @@ struct ExtractArgs {
     no_normalize: bool,
 
     /// Identify library functions with the signatures of the pack in this
-    /// directory. Repeat for more packs.
+    /// directory, and add the facts of its plugins. Repeat for more packs.
     #[arg(long, value_name = "DIRECTORY")]
     pack: Vec<PathBuf>,
 

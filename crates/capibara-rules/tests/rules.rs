@@ -13,6 +13,7 @@ fn pack(name: &str, files: &[(&str, &str)]) -> PackSource {
             .iter()
             .map(|(file, text)| (file.to_string(), text.to_string()))
             .collect(),
+        facts: Vec::new(),
     }
 }
 
@@ -883,4 +884,53 @@ fn reports_errors_in_queries() {
         query_errors("capability(nothing.here, S)"),
         ["1:1: unknown rule nothing.here"]
     );
+}
+
+#[test]
+fn rules_use_the_facts_of_plugins() {
+    let mut source = pack(
+        "net",
+        &[(
+            "net.rule",
+            "rule contacts_server {\n  meta { name = \"contact a configured server\" scope = function }\n  match(F) :- config_server(A, H), suffix(H, \".example\"), reference(S, A), in_function(S, F).\n}\n",
+        )],
+    );
+    source.facts = vec![(
+        "config_server".into(),
+        vec![capibara_facts::Type::Int, capibara_facts::Type::String],
+    )];
+    let (compiled, diagnostics) = compile(std::slice::from_ref(&source));
+    let compiled = compiled.unwrap_or_else(|| panic!("{diagnostics:?}"));
+    let mut facts = Facts::new();
+    facts
+        .insert("in_function", vec![0x401010.into(), 0x401000.into()])
+        .unwrap();
+    facts
+        .insert("reference", vec![0x401010.into(), 0x403000.into()])
+        .unwrap();
+    facts
+        .insert_extension(
+            "net.config_server",
+            vec![0x403000.into(), "c2.example".into()],
+        )
+        .unwrap();
+    let result = run(&compiled, &facts, DEFAULT_BUDGET).unwrap();
+    assert_eq!(result.matches.len(), 1);
+
+    // The types come from the declaration, and clauses can't define the
+    // fact.
+    let mut bad = source.clone();
+    bad.files[0].1 = "config_server(1, 2).\n".into();
+    let (_, diagnostics) = compile(&[bad]);
+    assert!(
+        diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.message.contains("a plugin of the pack adds")),
+        "{diagnostics:?}"
+    );
+    // Queries see the facts of every pack's plugins.
+    let (query, diagnostics) = compile_query(&[source], "config_server(A, H)");
+    let query = query.unwrap_or_else(|| panic!("{diagnostics:?}"));
+    let results = run_query(&query, &facts, DEFAULT_BUDGET).unwrap();
+    assert_eq!(results.rows.len(), 1);
 }

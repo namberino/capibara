@@ -82,7 +82,8 @@ pub fn write_snapshot(facts: &Facts, metadata: &Metadata, out: &mut dyn Write) -
     Ok(())
 }
 
-/// Reads a snapshot. Every fact is checked against the schema.
+/// Reads a snapshot. Every fact is checked against the schema, except
+/// the facts of plugins, whose packs describe them.
 pub fn read_snapshot(input: &mut dyn BufRead) -> Result<(Facts, Metadata), SnapshotError> {
     let mut facts = Facts::new();
     let mut metadata = Metadata::default();
@@ -108,12 +109,17 @@ pub fn read_snapshot(input: &mut dyn BufRead) -> Result<(Facts, Metadata), Snaps
                 line: number,
                 message,
             })?;
-        facts
-            .insert_from(source.as_deref().unwrap_or(ORIGINAL), &predicate, terms)
-            .map_err(|error| SnapshotError::Syntax {
-                line: number,
-                message: error.to_string(),
-            })?;
+        // Facts of plugins, such as example_net.config_server, have names
+        // with the pack's name, and the pack's declaration describes them.
+        let inserted = if crate::db::is_extension_name(&predicate) && source.is_none() {
+            facts.insert_extension(&predicate, terms)
+        } else {
+            facts.insert_from(source.as_deref().unwrap_or(ORIGINAL), &predicate, terms)
+        };
+        inserted.map_err(|error| SnapshotError::Syntax {
+            line: number,
+            message: error.to_string(),
+        })?;
     }
     Ok((facts, metadata))
 }
@@ -124,7 +130,7 @@ pub fn read_snapshot(input: &mut dyn BufRead) -> Result<(Facts, Metadata), Snaps
 pub fn parse_fact(text: &str) -> Result<(String, Vec<Term>, Option<String>), String> {
     let open = text.find('(').ok_or("expected (")?;
     let predicate = text[..open].trim();
-    if !crate::db::is_identifier(predicate) {
+    if !crate::db::is_identifier(predicate) && !crate::db::is_extension_name(predicate) {
         return Err(format!("bad predicate name {predicate:?}"));
     }
     let mut rest = &text[open + 1..];
@@ -221,6 +227,31 @@ pub fn parse_term(text: &str) -> Result<(Term, &str), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn round_trips_facts_of_plugins() {
+        let mut facts = Facts::new();
+        facts.insert("function", vec![0x401000.into()]).unwrap();
+        facts
+            .insert_extension(
+                "example_net.config_server",
+                vec![0x401000.into(), "evil.example".into()],
+            )
+            .unwrap();
+        assert!(facts.insert_extension("no_pack", vec![]).is_err());
+        assert!(facts.insert_extension("Bad.name", vec![]).is_err());
+        let mut text = Vec::new();
+        write_snapshot(&facts, &Metadata::default(), &mut text).unwrap();
+        let text = String::from_utf8(text).unwrap();
+        assert!(
+            text.contains("example_net.config_server(0x401000, \"evil.example\")."),
+            "{text}"
+        );
+        let (read, _) = read_snapshot(&mut text.as_bytes()).unwrap();
+        assert_eq!(read, facts);
+        // A name with a dot but no pack is still an error.
+        assert!(read_snapshot(&mut "a.(1).\n".as_bytes()).is_err());
+    }
 
     #[test]
     fn round_trips() {

@@ -255,6 +255,7 @@ fn matched(facts: &Facts) -> BTreeSet<String> {
             .iter()
             .map(|(path, text)| (path.display().to_string(), text.clone()))
             .collect(),
+        facts: Vec::new(),
     };
     let (compiled, diagnostics) = compile(&[source]);
     let compiled = compiled.unwrap_or_else(|| panic!("{diagnostics:?}"));
@@ -414,6 +415,7 @@ fn translates_descriptions_file_subscopes_and_counts_of_matches() {
             .iter()
             .map(|(path, text)| (path.display().to_string(), text.clone()))
             .collect(),
+        facts: Vec::new(),
     };
     let (compiled, diagnostics) = compile(&[source]);
     assert!(diagnostics.is_empty(), "{diagnostics:?}");
@@ -496,6 +498,7 @@ fn translates_capa_rules_when_available() {
             .iter()
             .map(|(path, text)| (path.display().to_string(), text.clone()))
             .collect(),
+        facts: Vec::new(),
     };
     let (compiled, diagnostics) = compile(&[source]);
     assert!(diagnostics.is_empty(), "{diagnostics:?}");
@@ -541,6 +544,7 @@ fn translates_com_names_into_guids() {
     let source = PackSource {
         name: "capa".into(),
         files: vec![("wmi.rule".into(), text.clone())],
+        facts: Vec::new(),
     };
     let (compiled, diagnostics) = compile(&[source]);
     assert!(compiled.is_some(), "{diagnostics:?}");
@@ -650,6 +654,7 @@ fn translates_calls_into_arguments() {
             .iter()
             .map(|(path, text)| (path.display().to_string(), text.clone()))
             .collect(),
+        facts: Vec::new(),
     };
     let (compiled, diagnostics) = compile(&[source]);
     let compiled = compiled.unwrap_or_else(|| panic!("{diagnostics:?}"));

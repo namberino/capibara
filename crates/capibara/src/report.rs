@@ -243,6 +243,7 @@ pub fn build_report(
         branches,
         expressions,
         infeasible: _,
+        plugin_messages,
     } = analyzed;
     let result = run(compiled, facts, budget)?;
     let hidden = match normalization {
@@ -268,6 +269,7 @@ pub fn build_report(
             if clr.il_only { "" } else { " with native code" }
         ));
     }
+    warnings.extend(plugin_messages.iter().cloned());
 
     // The function that holds each address, for locations.
     let mut owner: BTreeMap<u64, u64> = BTreeMap::new();

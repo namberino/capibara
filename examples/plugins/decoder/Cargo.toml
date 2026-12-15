@@ -1,0 +1,13 @@
+[package]
+name = "decoder"
+description = "An example plugin: finds strings that programs decode at run time."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+capibara-plugin = { path = "../sdk" }

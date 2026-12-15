@@ -1611,6 +1611,7 @@ mod tests {
         PackSource {
             name: name.into(),
             files: vec![(format!("{name}.rule"), text.into())],
+            facts: Vec::new(),
         }
     }
 

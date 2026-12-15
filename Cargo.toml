@@ -22,6 +22,7 @@ capibara-mcp = { path = "crates/capibara-mcp" }
 capibara-metrics = { path = "crates/capibara-metrics" }
 capibara-normalize = { path = "crates/capibara-normalize" }
 capibara-platform = { path = "crates/capibara-platform" }
+capibara-plugins = { path = "crates/capibara-plugins" }
 capibara-report = { path = "crates/capibara-report" }
 capibara-rules = { path = "crates/capibara-rules" }
 capibara-sat = { path = "crates/capibara-sat" }
@@ -44,6 +45,10 @@ semver = { version = "1.0.27", features = ["serde"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 sha2 = "0.11"
+# Runs the WebAssembly plugins of rule packs. Only the runtime and its
+# compiler: no caches, threads, async, components, or garbage collection.
+wasmtime = { version = "51", default-features = false, features = ["anyhow", "cranelift", "runtime", "std"] }
+wat = "1.264"
 # Verifies the SSH signatures of rule packs. Ed25519 keys only.
 ssh-key = { version = "0.7", default-features = false, features = ["std", "ed25519"] }
 thiserror = "2.0.17"

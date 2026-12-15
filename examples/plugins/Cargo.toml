@@ -1,0 +1,18 @@
+# The plugin SDK and the example plugin are their own workspace, because
+# they build for WebAssembly, with wasm32-unknown-unknown.
+[workspace]
+members = ["sdk", "decoder"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+# Small modules: plugins are shipped in packs.
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+strip = true

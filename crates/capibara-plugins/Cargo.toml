@@ -1,0 +1,26 @@
+[package]
+name = "capibara-plugins"
+description = "Runs the WebAssembly plugins of Capibara's rule packs in a sandbox."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+capibara-disasm.workspace = true
+capibara-facts.workspace = true
+capibara-interp.workspace = true
+capibara-ir.workspace = true
+capibara-loader.workspace = true
+capibara-rules.workspace = true
+capibara-sleigh.workspace = true
+thiserror.workspace = true
+wasmtime.workspace = true
+
+[dev-dependencies]
+wat.workspace = true
+
+[lints]
+workspace = true

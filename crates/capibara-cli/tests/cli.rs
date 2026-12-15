@@ -478,6 +478,109 @@ fn checks_index_checkouts() {
     );
 }
 
+/// Builds the example plugin and returns a copy of its pack with the
+/// module in place, or None if the WebAssembly target isn't installed and
+/// CAPIBARA_REQUIRE_PLUGINS doesn't ask for the test.
+fn example_plugin_pack(scratch: &Scratch) -> Option<PathBuf> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/plugins");
+    let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+        .args([
+            "build",
+            "--quiet",
+            "--release",
+            "--target",
+            "wasm32-unknown-unknown",
+        ])
+        .arg("--manifest-path")
+        .arg(root.join("Cargo.toml"))
+        .env_remove("RUSTFLAGS")
+        .output()
+        .expect("run cargo");
+    if !output.status.success() {
+        assert!(
+            std::env::var_os("CAPIBARA_REQUIRE_PLUGINS").is_none(),
+            "can't build the example plugin: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        eprintln!(
+            "can't build the example plugin, perhaps for want of the wasm32-unknown-unknown target; skipping"
+        );
+        return None;
+    }
+    let pack = scratch.0.join("decoder");
+    let copy = Command::new("cp")
+        .arg("-r")
+        .arg(root.join("decoder/pack"))
+        .arg(&pack)
+        .status()
+        .unwrap();
+    assert!(copy.success());
+    std::fs::copy(
+        root.join("target/wasm32-unknown-unknown/release/decoder.wasm"),
+        pack.join("plugins/decoder.wasm"),
+    )
+    .unwrap();
+    Some(pack)
+}
+
+#[test]
+fn the_example_plugin_decodes_strings() {
+    let scratch = Scratch::new("plugin");
+    let Some(pack) = example_plugin_pack(&scratch) else {
+        return;
+    };
+    let pack_path = pack.to_str().unwrap();
+    let output = capibara(&["pack", "lint", pack_path]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(stdout(&output).contains("decoder 0.1.0: 2 rules, 0 warnings."));
+    let output = capibara(&["pack", "test", pack_path]);
+    assert!(output.status.success(), "{output:?}");
+
+    capibara_testdata::require!();
+    // The plugin runs the program's own routine that decrypts its
+    // strings.
+    let sample = corpus("obfuscated-pe-x86_64.exe");
+    let output = capibara(&[
+        "query",
+        "--no-installed",
+        "--pack",
+        pack_path,
+        sample.to_str().unwrap(),
+        "decoded_string(S, T)",
+    ]);
+    let text = stdout(&output);
+    assert!(
+        text.contains("\"Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\""),
+        "{text}"
+    );
+    assert!(text.contains("\"capibara-test-mutex\""), "{text}");
+    assert_eq!(text.lines().count(), 8, "{text}");
+    let output = capibara(&[
+        "analyze",
+        "--no-installed",
+        "--pack",
+        pack_path,
+        sample.to_str().unwrap(),
+    ]);
+    let text = stdout(&output);
+    assert!(
+        text.contains("decode the name of the Run registry key"),
+        "{text}"
+    );
+    // The snapshot of the pack's test holds the plugin's facts, and is
+    // current.
+    let output = capibara(&["extract", "--pack", pack_path, sample.to_str().unwrap()]);
+    let expected =
+        std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+            "../../examples/plugins/decoder/pack/tests/snapshots/obfuscated-pe-x86_64.cfacts",
+        ))
+        .unwrap();
+    assert!(
+        stdout(&output) == expected,
+        "the decoder's snapshot is out of date"
+    );
+}
+
 #[test]
 fn installs_packs_and_uses_them() {
     capibara_testdata::require!();

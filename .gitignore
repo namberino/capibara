@@ -13,3 +13,7 @@
 
 # Debug builds of Z3 write this file to the current directory.
 .z3-trace
+
+# The example plugin's build, and its module, which the build makes.
+/examples/plugins/target
+/examples/plugins/decoder/pack/plugins/*.wasm

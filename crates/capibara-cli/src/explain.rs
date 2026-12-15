@@ -2,8 +2,8 @@
 
 use anyhow::{Context, Result};
 use capibara::{
-    Profile, compile_query, explain_rule, find_rule, load_facts, results_json, results_summary,
-    results_text, run_query,
+    Profile, add_plugin_facts, compile_query, explain_rule, find_rule, load_facts, results_json,
+    results_summary, results_text, run_query,
 };
 
 use crate::analyze::{load_rules, open_cache, raw_options, read_file, write_output};
@@ -21,10 +21,13 @@ pub(crate) fn explain_command(args: &ExplainArgs) -> Result<()> {
     };
     let cache = open_cache(args.no_cache)?;
     let raw = raw_options(args.raw, args.base, args.os);
-    let loaded = load_facts(&data, raw, profile, &rules.signatures, cache.as_ref())
+    let mut loaded = load_facts(&data, raw, profile, &rules.signatures, cache.as_ref())
         .with_context(|| format!("can't analyze {}", args.file.display()))?;
     if let Some(error) = &loaded.cache_error {
         eprintln!("warning: {error}");
+    }
+    for message in add_plugin_facts(&data, raw, &rules, &mut loaded.facts)? {
+        eprintln!("warning: {message}");
     }
     let explanation = explain_rule(&rules, &loaded.facts, &args.rule, args.at, args.budget)?;
     let text = if args.json {
@@ -44,7 +47,7 @@ pub(crate) fn query_command(args: &QueryArgs) -> Result<()> {
     let data = read_file(&args.file)?;
     let cache = open_cache(args.no_cache)?;
     let raw = raw_options(args.raw, args.base, args.os);
-    let loaded = load_facts(
+    let mut loaded = load_facts(
         &data,
         raw,
         args.profile.into(),
@@ -54,6 +57,9 @@ pub(crate) fn query_command(args: &QueryArgs) -> Result<()> {
     .with_context(|| format!("can't analyze {}", args.file.display()))?;
     if let Some(error) = &loaded.cache_error {
         eprintln!("warning: {error}");
+    }
+    for message in add_plugin_facts(&data, raw, &rules, &mut loaded.facts)? {
+        eprintln!("warning: {message}");
     }
     let results = run_query(&query, &loaded.facts, args.budget)?;
     if args.json {

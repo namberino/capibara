@@ -1,0 +1,10 @@
+# The snapshot includes the facts that the pack's plugin adds, because
+# capibara extract --pack ran it.
+
+[[test]]
+snapshot = "snapshots/obfuscated-pe-x86_64.cfacts"
+sha256 = "377f3aefda18449b6310bdf2bcc02b75dfbf961c39b30cfff69cfe4b399a55b7"
+expect = [
+  "decoder.data_manipulation.decode_string_at_run_time",
+  "decoder.persistence.registry.decoded_run_key",
+]

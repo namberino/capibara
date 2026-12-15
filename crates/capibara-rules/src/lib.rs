@@ -18,8 +18,8 @@ pub use compile::{
 };
 pub use index::{DEFAULT_INDEX, INDEX_FORMAT, Index, IndexEntry};
 pub use pack::{
-    Dependency, Manifest, Pack, PackError, PackTest, is_pack_name, load_pack, load_tests,
-    parse_manifest,
+    Dependency, MAX_MODULE_SIZE, Manifest, Pack, PackError, PackTest, Plugin, PluginFact,
+    is_pack_name, load_pack, load_tests, parse_manifest,
 };
 pub use run::{
     DEFAULT_BUDGET, Explained, Match, QueryResults, Run, explain, explain_tree, run,

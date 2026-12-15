@@ -346,7 +346,7 @@ impl Session {
             self.remembered.push(entry);
             return Ok(facts);
         }
-        let loaded = capibara::load_facts(
+        let mut loaded = capibara::load_facts(
             data,
             raw,
             profile,
@@ -355,6 +355,9 @@ impl Session {
         )?;
         if let Some(error) = &loaded.cache_error {
             eprintln!("capibara mcp: {error}");
+        }
+        for message in capibara::add_plugin_facts(data, raw, &self.rules, &mut loaded.facts)? {
+            eprintln!("capibara mcp: {message}");
         }
         Ok(self.remember(key, loaded.facts))
     }
@@ -393,7 +396,18 @@ impl Session {
             Some(other) => bail!("unknown detail {other}; use summary or full"),
         };
         let data = self.read(path)?;
-        let analyzed = analyze(&data, raw, &self.rules.signatures.signatures, profile)?;
+        let mut analyzed = analyze(&data, raw, &self.rules.signatures.signatures, profile)?;
+        let key = FactKey::new(&data, raw, profile, &self.rules.signatures);
+        // The cache holds the facts of analysis, without those of plugins.
+        if let Some(cache) = &self.cache
+            && let Err(error) = cache.store(&key, &analyzed.facts)
+        {
+            eprintln!(
+                "capibara mcp: can't store facts in the cache at {}: {error}",
+                cache.root().display()
+            );
+        }
+        analyzed.run_plugins(&self.rules);
         let mut report = build_report(&analyzed, &self.rules, self.config.budget, profile)?;
         if !full {
             if let Some(branches) = &mut report.metrics.branches {
@@ -402,15 +416,6 @@ impl Session {
             if let Some(expressions) = &mut report.metrics.expressions {
                 expressions.listed.clear();
             }
-        }
-        let key = FactKey::new(&data, raw, profile, &self.rules.signatures);
-        if let Some(cache) = &self.cache
-            && let Err(error) = cache.store(&key, &analyzed.facts)
-        {
-            eprintln!(
-                "capibara mcp: can't store facts in the cache at {}: {error}",
-                cache.root().display()
-            );
         }
         self.remember(key, analyzed.facts);
         Ok(serde_json::to_value(&report)?)

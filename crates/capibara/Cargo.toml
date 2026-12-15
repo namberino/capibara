@@ -17,6 +17,7 @@ capibara-ir.workspace = true
 capibara-loader.workspace = true
 capibara-metrics.workspace = true
 capibara-normalize.workspace = true
+capibara-plugins.workspace = true
 capibara-report.workspace = true
 capibara-rules.workspace = true
 capibara-sleigh.workspace = true

@@ -93,6 +93,10 @@ pub struct PackSource {
     pub name: String,
     /// The rule files, by the name to use in messages.
     pub files: Vec<(String, String)>,
+    /// The facts that the pack's plugins add: their predicates' names and
+    /// the types of their arguments. The pack's rules use them as they are,
+    /// and the fact database names them with the pack's name in front.
+    pub facts: Vec<(String, Vec<Type>)>,
 }
 
 /// A rule after compilation.
@@ -366,6 +370,8 @@ enum Kind {
     Derived,
     /// A helper predicate of a pack.
     Helper,
+    /// A fact that a plugin of a pack adds.
+    Plugin,
     /// The matches of a rule.
     Rule,
 }
@@ -529,6 +535,22 @@ fn compile_with(
         );
         inputs.insert(predicate.name.clone(), relation);
     }
+    // The facts of plugins are inputs of their packs, in the database
+    // under the pack's name and theirs.
+    for pack in packs {
+        for (name, types) in &pack.facts {
+            let relation = declare(
+                &mut relations,
+                &mut predicates,
+                format!("{}::{name}", pack.name),
+                types.len(),
+                Kind::Plugin,
+                types.iter().copied().map(Some).collect(),
+                false,
+            );
+            inputs.insert(format!("{}.{name}", pack.name), relation);
+        }
+    }
     // Atoms that name sources read relations that hold only the facts of
     // those sources, one for each predicate and set of sources.
     let mut restricted_inputs = BTreeMap::new();
@@ -635,6 +657,13 @@ fn compile_with(
                 continue;
             }
             match predicates.get(&key) {
+                Some(entry) if entry.kind == Kind::Plugin => {
+                    diagnostics.push(error(
+                        file,
+                        clause.head.position,
+                        format!("{name} is a fact that a plugin of the pack adds, so clauses can't define it"),
+                    ));
+                }
                 Some(entry)
                     if relations[entry.relation.0 as usize].arity != clause.head.terms.len() =>
                 {
@@ -1209,7 +1238,9 @@ impl Resolver<'_> {
             None if unit.query => {
                 let suffix = format!("::{name}");
                 let mut found = self.predicates.iter().filter(|(key, entry)| {
-                    entry.kind == Kind::Helper && key.ends_with(&suffix) && *key != QUERY_KEY
+                    matches!(entry.kind, Kind::Helper | Kind::Plugin)
+                        && key.ends_with(&suffix)
+                        && *key != QUERY_KEY
                 });
                 match (found.next(), found.next()) {
                     (Some((_, entry)), None) => entry,

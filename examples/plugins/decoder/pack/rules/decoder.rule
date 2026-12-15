@@ -1,0 +1,31 @@
+# Strings that a program decodes at run time. The pack's plugin finds them
+# by running the calls that decode them in Capibara's interpreter.
+
+rule data_manipulation.decode_string_at_run_time {
+  meta {
+    name = "decode a string at run time"
+    scope = function
+    namespace = "data-manipulation"
+    authors = ["Capibara contributors"]
+    attack = ["T1140"]
+    description = "The function calls a routine that turns encoded data of the file into readable text."
+  }
+
+  match(F) :- decoded_string(S, _), in_function(S, F).
+}
+
+rule persistence.registry.decoded_run_key {
+  meta {
+    name = "decode the name of the Run registry key"
+    scope = function
+    namespace = "persistence/registry"
+    authors = ["Capibara contributors"]
+    attack = ["T1547.001"]
+    description = "The function decodes the path of the registry key whose programs Windows runs at logon, which programs hide when they persist there."
+  }
+
+  match(F) :-
+    decoded_string(S, T),
+    iequal(T, "Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+    in_function(S, F).
+}

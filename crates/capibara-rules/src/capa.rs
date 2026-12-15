@@ -1960,6 +1960,7 @@ pub fn import_capa_with(files: &[CapaFile], pack: &str, com: &ComNames) -> Impor
                 .values()
                 .map(|(path, text, _)| (path.display().to_string(), text.clone()))
                 .collect(),
+            facts: Vec::new(),
         };
         let (_, diagnostics) = compile(&[source]);
         let mut failed = false;

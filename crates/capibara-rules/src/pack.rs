@@ -5,6 +5,8 @@
 //!   pack.toml
 //!   rules/
 //!     download_and_execute.rule
+//!   plugins/
+//!     config.wasm
 //!   tests/
 //!     tests.toml
 //!     snapshots/
@@ -14,6 +16,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use capibara_facts::{Type, is_identifier, schema};
 use semver::{Version, VersionReq};
 use serde::Deserialize;
 use thiserror::Error;
@@ -54,6 +57,32 @@ pub struct Dependency {
     pub version: Option<VersionReq>,
 }
 
+/// A fact that a plugin adds: a predicate that the pack's rules can use.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PluginFact {
+    /// The predicate's name. Inside the pack, rules use it as it is; in
+    /// the fact database and in snapshots, it has the pack's name in front,
+    /// as in `example_net.config_server`.
+    pub name: String,
+    /// The names and types of the arguments.
+    pub arguments: Vec<(String, Type)>,
+    /// What a fact means.
+    pub description: Option<String>,
+}
+
+/// A plugin of a pack: a WebAssembly module that adds facts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plugin {
+    /// The name.
+    pub name: String,
+    /// The module, relative to the pack.
+    pub file: String,
+    /// What it does.
+    pub description: Option<String>,
+    /// The facts that it adds.
+    pub facts: Vec<PluginFact>,
+}
+
 /// The manifest of a pack, from `pack.toml`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Manifest {
@@ -71,6 +100,8 @@ pub struct Manifest {
     pub description: Option<String>,
     /// The packs that this pack's rules refer to, by name.
     pub dependencies: BTreeMap<String, Dependency>,
+    /// The plugins.
+    pub plugins: Vec<Plugin>,
 }
 
 #[derive(Deserialize)]
@@ -79,6 +110,117 @@ struct ManifestFile {
     pack: PackSection,
     #[serde(default)]
     dependencies: BTreeMap<String, Dependency>,
+    #[serde(default)]
+    plugin: Vec<PluginSection>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PluginSection {
+    name: String,
+    file: String,
+    description: Option<String>,
+    #[serde(default)]
+    fact: Vec<FactSection>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FactSection {
+    name: String,
+    arguments: Vec<String>,
+    description: Option<String>,
+}
+
+/// Parses an argument of a fact, such as `address: int`.
+fn parse_argument(text: &str) -> Result<(String, Type), String> {
+    let (name, kind) = text.split_once(':').ok_or_else(|| {
+        format!("argument {text:?} needs a name and a type, such as \"address: int\"")
+    })?;
+    let (name, kind) = (name.trim(), kind.trim());
+    if !is_identifier(name) {
+        return Err(format!(
+            "argument name {name:?} must be lowercase letters, digits, and underscores"
+        ));
+    }
+    let kind = match kind {
+        "int" => Type::Int,
+        "string" => Type::String,
+        other => {
+            return Err(format!(
+                "unknown type {other} of argument {name}; use int or string"
+            ));
+        }
+    };
+    Ok((name.to_string(), kind))
+}
+
+/// Returns true if a path inside a pack is relative and stays inside it.
+fn is_inside(path: &str) -> bool {
+    let path = Path::new(path);
+    path.is_relative()
+        && path
+            .components()
+            .all(|component| matches!(component, std::path::Component::Normal(_)))
+}
+
+fn parse_plugins(sections: Vec<PluginSection>) -> Result<Vec<Plugin>, String> {
+    let mut plugins: Vec<Plugin> = Vec::new();
+    let mut facts: Vec<String> = Vec::new();
+    for section in sections {
+        if !is_identifier(&section.name) {
+            return Err(format!(
+                "plugin name {:?} must be lowercase letters, digits, and underscores",
+                section.name
+            ));
+        }
+        if plugins.iter().any(|plugin| plugin.name == section.name) {
+            return Err(format!("plugin {} is declared twice", section.name));
+        }
+        if !is_inside(&section.file) || !section.file.ends_with(".wasm") {
+            return Err(format!(
+                "plugin {} needs a .wasm file inside the pack, such as plugins/{}.wasm",
+                section.name, section.name
+            ));
+        }
+        let mut declared = Vec::new();
+        for fact in section.fact {
+            if !is_identifier(&fact.name) {
+                return Err(format!(
+                    "fact name {:?} must be lowercase letters, digits, and underscores",
+                    fact.name
+                ));
+            }
+            if schema().predicate(&fact.name).is_some() {
+                return Err(format!(
+                    "fact {} is a predicate of the schema; give the plugin's fact another name",
+                    fact.name
+                ));
+            }
+            if facts.contains(&fact.name) {
+                return Err(format!("fact {} is declared twice", fact.name));
+            }
+            facts.push(fact.name.clone());
+            let arguments = fact
+                .arguments
+                .iter()
+                .map(|argument| parse_argument(argument))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|message| format!("fact {}: {message}", fact.name))?;
+            declared.push(PluginFact {
+                name: fact.name,
+                arguments,
+                description: fact.description,
+            });
+        }
+        plugins.push(Plugin {
+            name: section.name,
+            file: section.file,
+            description: section.description,
+            facts: declared,
+        });
+    }
+    Ok(plugins)
 }
 
 #[derive(Deserialize)]
@@ -121,6 +263,7 @@ pub fn parse_manifest(text: &str, path: &Path) -> Result<Manifest, PackError> {
             return Err(invalid(format!("dependency {name:?} isn't a pack name")));
         }
     }
+    let plugins = parse_plugins(file.plugin).map_err(invalid)?;
     Ok(Manifest {
         name: file.pack.name,
         version: file.pack.version,
@@ -129,6 +272,7 @@ pub fn parse_manifest(text: &str, path: &Path) -> Result<Manifest, PackError> {
         license: file.pack.license,
         description: file.pack.description,
         dependencies: file.dependencies,
+        plugins,
     })
 }
 
@@ -144,7 +288,13 @@ pub struct Pack {
     /// The signature files of library functions, by path relative to the
     /// pack, sorted.
     pub signatures: Vec<(String, String)>,
+    /// The WebAssembly modules of the plugins, in the order of the
+    /// manifest.
+    pub modules: Vec<Vec<u8>>,
 }
+
+/// The largest WebAssembly module that a plugin may have.
+pub const MAX_MODULE_SIZE: u64 = 64 << 20;
 
 impl Pack {
     /// Returns the pack's rules for compilation. File names include the
@@ -156,6 +306,18 @@ impl Pack {
                 .files
                 .iter()
                 .map(|(path, text)| (self.root.join(path).display().to_string(), text.clone()))
+                .collect(),
+            facts: self
+                .manifest
+                .plugins
+                .iter()
+                .flat_map(|plugin| plugin.facts.iter())
+                .map(|fact| {
+                    (
+                        fact.name.clone(),
+                        fact.arguments.iter().map(|(_, kind)| *kind).collect(),
+                    )
+                })
                 .collect(),
         }
     }
@@ -180,11 +342,31 @@ pub fn load_pack(root: &Path) -> Result<Pack, PackError> {
     let manifest = parse_manifest(&read(&manifest_path)?, &manifest_path)?;
     let files = read_tree(root, "rules", "rule")?;
     let signatures = read_tree(root, "signatures", "sig")?;
+    let mut modules = Vec::new();
+    for plugin in &manifest.plugins {
+        let path = root.join(&plugin.file);
+        let size = std::fs::metadata(&path)
+            .map_err(|source| PackError::Io {
+                path: path.clone(),
+                source,
+            })?
+            .len();
+        if size > MAX_MODULE_SIZE {
+            return Err(PackError::Invalid {
+                path,
+                message: format!(
+                    "the module has {size} bytes, more than the {MAX_MODULE_SIZE} that a plugin may have"
+                ),
+            });
+        }
+        modules.push(std::fs::read(&path).map_err(|source| PackError::Io { path, source })?);
+    }
     Ok(Pack {
         root: root.to_path_buf(),
         manifest,
         files,
         signatures,
+        modules,
     })
 }
 
@@ -299,6 +481,51 @@ shared = { version = "^2.1" }
         assert_eq!(manifest.dependencies.len(), 3);
         // A dependency without git or path comes from the index.
         assert_eq!(manifest.dependencies["shared"].git, None);
+    }
+
+    #[test]
+    fn parses_plugins() {
+        let text = r#"
+[pack]
+name = "net"
+version = "1.0.0"
+schema = "^1.0"
+
+[[plugin]]
+name = "config"
+file = "plugins/config.wasm"
+description = "Decodes the configuration."
+
+[[plugin.fact]]
+name = "config_server"
+arguments = ["address: int", "host: string"]
+description = "A server that the configuration names."
+"#;
+        let manifest = parse_manifest(text, Path::new("pack.toml")).unwrap();
+        assert_eq!(manifest.plugins.len(), 1);
+        let fact = &manifest.plugins[0].facts[0];
+        assert_eq!(fact.name, "config_server");
+        assert_eq!(
+            fact.arguments,
+            [
+                ("address".to_string(), Type::Int),
+                ("host".to_string(), Type::String)
+            ]
+        );
+        for (change, expected) in [
+            (
+                "file = \"plugins/config.wasm\"",
+                "file = \"../config.wasm\"",
+            ),
+            ("address: int", "address: float"),
+            ("name = \"config_server\"", "name = \"call_api\""),
+            ("name = \"config\"", "name = \"Config\""),
+        ] {
+            let error = parse_manifest(&text.replace(change, expected), Path::new("pack.toml"))
+                .unwrap_err()
+                .to_string();
+            assert!(!error.is_empty(), "{expected}");
+        }
     }
 
     #[test]

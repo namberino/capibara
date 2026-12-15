@@ -96,6 +96,19 @@ pub struct Analyzed {
     /// The edges that constant branches never take, as pairs of block
     /// addresses.
     pub infeasible: HashSet<(u64, u64)>,
+    /// The messages and failures of the plugins that ran, which the report
+    /// lists with its warnings.
+    pub plugin_messages: Vec<String>,
+}
+
+impl Analyzed {
+    /// Runs the plugins of a rule set, adding the facts that they add.
+    /// Store the facts in the cache before, so that the cache holds the
+    /// facts of analysis alone.
+    pub fn run_plugins(&mut self, rules: &crate::RuleSet) {
+        let messages = rules.run_plugins(&self.image, &mut self.facts);
+        self.plugin_messages.extend(messages);
+    }
 }
 
 /// What a profile runs after code recovery and fact extraction.
@@ -207,6 +220,7 @@ pub fn analyze(
             branches: None,
             expressions: None,
             infeasible: HashSet::new(),
+            plugin_messages: Vec::new(),
         },
         Some(options) => {
             let normalized = capibara_normalize::normalize(
@@ -228,6 +242,7 @@ pub fn analyze(
                 branches: None,
                 expressions: None,
                 infeasible: HashSet::new(),
+                plugin_messages: Vec::new(),
             }
         }
     };

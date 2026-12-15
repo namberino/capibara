@@ -488,9 +488,27 @@ pub struct LoadedFacts {
     pub cache_error: Option<String>,
 }
 
+/// Runs the plugins of a rule set on a file, or raw code, adding the facts
+/// that they add to facts that [`load_facts`] returned. Loads the file's
+/// memory image only if there are plugins. Returns their messages and
+/// failures.
+pub fn add_plugin_facts(
+    data: &[u8],
+    raw: Option<Raw>,
+    rules: &crate::RuleSet,
+    facts: &mut Facts,
+) -> Result<Vec<String>> {
+    if rules.plugins.is_empty() {
+        return Ok(Vec::new());
+    }
+    let image = crate::pipeline::load(data, raw)?;
+    Ok(rules.run_plugins(&image, facts))
+}
+
 /// Returns the facts of a file, or raw code, under a profile: from the
 /// cache if it has them, and otherwise from analysis, which then stores
-/// them in the cache.
+/// them in the cache. The facts don't include those of plugins, which
+/// [`add_plugin_facts`] adds.
 pub fn load_facts(
     data: &[u8],
     raw: Option<Raw>,

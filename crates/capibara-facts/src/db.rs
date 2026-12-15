@@ -275,6 +275,15 @@ pub fn is_identifier(text: &str) -> bool {
         && characters.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
+/// Returns true if `name` names a predicate that a rule pack's plugin
+/// declares: the pack's name and the predicate's, joined by a dot, such
+/// as `example_net.config_server`. The schema doesn't describe these
+/// predicates; the packs that declare them do.
+pub fn is_extension_name(name: &str) -> bool {
+    name.split_once('.')
+        .is_some_and(|(pack, predicate)| is_identifier(pack) && is_identifier(predicate))
+}
+
 /// Returns the fact schema that this version of Capibara extracts.
 pub fn schema() -> &'static Schema {
     static SCHEMA: OnceLock<Schema> = OnceLock::new();
@@ -362,6 +371,21 @@ impl Facts {
             .or_default()
             .entry(terms)
             .or_insert(index as u8);
+        Ok(())
+    }
+
+    /// Adds a fact of a predicate that a pack's plugin declares, whose
+    /// name [`is_extension_name`] accepts. The pack's declaration, not the
+    /// schema, gives the types of its arguments, which the caller checks.
+    pub fn insert_extension(&mut self, predicate: &str, terms: Vec<Term>) -> Result<(), FactError> {
+        if !is_extension_name(predicate) {
+            return Err(FactError::UnknownPredicate(predicate.to_string()));
+        }
+        self.relations
+            .entry(predicate.to_string())
+            .or_default()
+            .entry(terms)
+            .or_insert(0);
         Ok(())
     }
 

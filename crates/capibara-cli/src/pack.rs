@@ -301,6 +301,10 @@ fn lint(store: &Store, directory: &Path, installed: bool, subsumed: bool) -> Res
             subsumed,
         ));
     }
+    // The plugins must be valid WebAssembly.
+    if let Err(error) = capibara::Plugins::new(std::slice::from_ref(&pack)) {
+        bail!("{error}");
+    }
     // Only the pack's own files are its problems.
     let own: Vec<_> = diagnostics
         .iter()
@@ -431,9 +435,13 @@ fn test(store: &Store, directory: &Path) -> Result<()> {
         }
     }
     if failures > 0 {
-        bail!("{failures} of {} tests failed", tests.len());
+        bail!("{failures} of {} failed", plural(tests.len(), "test"));
     }
-    println!("{} tests passed.", tests.len());
+    if tests.len() == 1 {
+        println!("1 test passed.");
+    } else {
+        println!("{} tests passed.", tests.len());
+    }
     Ok(())
 }
 

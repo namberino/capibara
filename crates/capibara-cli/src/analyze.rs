@@ -98,10 +98,20 @@ pub(crate) fn extract_command(args: &ExtractArgs) -> Result<()> {
     };
     let cache = open_cache(args.no_cache)?;
     let raw = raw_options(args.raw, args.base, args.os);
-    let loaded = load_facts(&data, raw, profile, &signatures, cache.as_ref())
+    let mut loaded = load_facts(&data, raw, profile, &signatures, cache.as_ref())
         .with_context(|| format!("can't analyze {}", args.file.display()))?;
     if let Some(error) = &loaded.cache_error {
         eprintln!("warning: {error}");
+    }
+    // The snapshot includes the facts of the packs' plugins, so that tests
+    // of rules that use them run without the sample.
+    let plugins = capibara::Plugins::new(&packs)?;
+    if !plugins.is_empty() {
+        let image = capibara::load(&data, raw)
+            .with_context(|| format!("can't load {}", args.file.display()))?;
+        for message in capibara::run_plugins(&plugins, &image, &mut loaded.facts) {
+            eprintln!("warning: {message}");
+        }
     }
     let metadata = snapshot_metadata(&capibara::sha256(&data));
     let mut out: Box<dyn Write> = match &args.output {
@@ -156,7 +166,7 @@ pub(crate) fn analyze_command(args: &AnalyzeArgs) -> Result<()> {
     // Check the cache's settings before the analysis, which can take
     // minutes.
     let cache = open_cache(args.no_cache)?;
-    let analyzed = analyze(&data, raw, &rules.signatures.signatures, profile)
+    let mut analyzed = analyze(&data, raw, &rules.signatures.signatures, profile)
         .with_context(|| format!("can't analyze {}", args.file.display()))?;
     // Queries and explanations of the file can reuse its facts.
     if let Some(cache) = cache {
@@ -168,6 +178,9 @@ pub(crate) fn analyze_command(args: &AnalyzeArgs) -> Result<()> {
             );
         }
     }
+    // Plugins add their facts after the cache stores the facts of
+    // analysis.
+    analyzed.run_plugins(&rules);
     let report = build_report(&analyzed, &rules, args.budget, profile)?;
     let text = if args.json {
         report.to_json()

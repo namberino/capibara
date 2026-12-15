@@ -5,7 +5,10 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
+use capibara_facts::Facts;
 use capibara_facts::{Signatures, parse_signatures, schema};
+use capibara_loader::Image;
+use capibara_plugins::Plugins;
 use capibara_rules::{Compiled, Diagnostic, Pack, Severity, Store, compile, load_pack};
 use sha2::{Digest, Sha256};
 
@@ -68,6 +71,8 @@ pub struct RuleSet {
     pub signatures: SignatureSet,
     /// The warnings of compilation.
     pub warnings: Vec<Diagnostic>,
+    /// The packs' plugins, compiled.
+    pub plugins: Plugins,
 }
 
 impl RuleSet {
@@ -87,18 +92,47 @@ impl RuleSet {
             bail!(errors_message("the rules", &diagnostics));
         };
         let signatures = SignatureSet::of(&packs)?;
+        let plugins = Plugins::new(&packs)?;
         Ok(RuleSet {
             packs,
             compiled,
             signatures,
             warnings: diagnostics,
+            plugins,
         })
+    }
+
+    /// Runs the packs' plugins on a file, adding the facts that they add.
+    /// Returns their messages and failures, for the report's warnings.
+    pub fn run_plugins(&self, image: &Image, facts: &mut Facts) -> Vec<String> {
+        run_plugins(&self.plugins, image, facts)
     }
 
     /// Returns the sources of the packs' rules, for compiling queries.
     pub fn sources(&self) -> Vec<capibara_rules::PackSource> {
         self.packs.iter().map(Pack::source).collect()
     }
+}
+
+/// Runs plugins on a file, adding the facts that they add. Returns their
+/// messages and failures.
+pub fn run_plugins(plugins: &Plugins, image: &Image, facts: &mut Facts) -> Vec<String> {
+    if plugins.is_empty() {
+        return Vec::new();
+    }
+    let mut messages = Vec::new();
+    for outcome in plugins.run(image, facts) {
+        for message in &outcome.messages {
+            messages.push(format!("plugin {}: {message}", outcome.plugin));
+        }
+        if let Some(failure) = &outcome.failure {
+            messages.push(format!(
+                "plugin {} failed, so it added no facts: {failure}",
+                outcome.plugin
+            ));
+        }
+    }
+    messages
 }
 
 /// Describes the errors among diagnostics, one per line after a summary.
