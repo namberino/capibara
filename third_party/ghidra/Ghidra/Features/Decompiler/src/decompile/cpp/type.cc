@@ -1,3 +1,9 @@
+/*
+ * Changed for Capibara: scripts/vendor-sleigh.sh applied these patches of
+ * lifting-bits/sleigh to this file of Ghidra (Ghidra_12.2_build):
+ *   0005-decompiler-Fix-strict-weak-ordering-TypePartialEnum.patch
+ * third_party/README.md describes the changes.
+ */
 /* ###
  * IP: GHIDRA
  *

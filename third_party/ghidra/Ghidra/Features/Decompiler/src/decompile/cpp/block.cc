@@ -1,3 +1,9 @@
+/*
+ * Changed for Capibara: scripts/vendor-sleigh.sh applied these patches of
+ * lifting-bits/sleigh to this file of Ghidra (Ghidra_12.2_build):
+ *   0007-decompiler-Fix-strict-weak-ordering-compareFinalOrde.patch
+ * third_party/README.md describes the changes.
+ */
 /* ###
  * IP: GHIDRA
  * NOTE: Cooper, Harvey, Kennedy dominance algorithm

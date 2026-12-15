@@ -111,4 +111,40 @@ for processor in "${PROCESSORS[@]}"; do
   copy_ghidra_path "Ghidra/Processors/${processor}/data/patterns"
 done
 
+# The Apache License asks that changed files say so. Each vendored file that
+# a patch changed starts with a comment that names the patches.
+declare -A changed_by=()
+for patch in "${patches[@]}"; do
+  while read -r file; do
+    changed_by["${file}"]+=" $(basename "${patch}")"
+  done < <(sed -n 's|^+++ b/||p' "${work}/sleigh/src/${patch}")
+done
+marked=0
+for file in "${!changed_by[@]}"; do
+  target="${root}/third_party/ghidra/${file}"
+  # Files that Capibara doesn't vendor, such as tests, need no notice.
+  [[ -f "${target}" ]] || continue
+  case "${file}" in
+    *.c | *.cc | *.h | *.hh | *.l | *.y) ;;
+    *)
+      echo "Don't know how to mark ${file} as changed." >&2
+      exit 1
+      ;;
+  esac
+  {
+    echo "/*"
+    echo " * Changed for Capibara: scripts/vendor-sleigh.sh applied these patches of"
+    echo " * lifting-bits/sleigh to this file of Ghidra (${GHIDRA_TAG}):"
+    for name in ${changed_by["${file}"]}; do
+      echo " *   ${name}"
+    done
+    echo " * third_party/README.md describes the changes."
+    echo " */"
+    cat "${target}"
+  } > "${target}.marked"
+  mv "${target}.marked" "${target}"
+  marked=$((marked + 1))
+done
+echo "Marked ${marked} changed files."
+
 echo "Done. Vendored lifting-bits/sleigh ${SLEIGH_COMMIT} and ${GHIDRA_TAG}."

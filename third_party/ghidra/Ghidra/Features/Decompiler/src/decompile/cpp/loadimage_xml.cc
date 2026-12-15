@@ -1,3 +1,9 @@
+/*
+ * Changed for Capibara: scripts/vendor-sleigh.sh applied these patches of
+ * lifting-bits/sleigh to this file of Ghidra (Ghidra_12.2_build):
+ *   0010-Check-stream-reads-when-decoding-XML-byte-chunks.patch
+ * third_party/README.md describes the changes.
+ */
 /* ###
  * IP: GHIDRA
  *

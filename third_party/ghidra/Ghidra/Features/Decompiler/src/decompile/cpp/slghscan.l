@@ -1,3 +1,9 @@
+/*
+ * Changed for Capibara: scripts/vendor-sleigh.sh applied these patches of
+ * lifting-bits/sleigh to this file of Ghidra (Ghidra_12.2_build):
+ *   0009-Use-std-stoull-instead-of-std-stoul-in-scan_number-f.patch
+ * third_party/README.md describes the changes.
+ */
 /* ###
  * IP: GHIDRA
  * NOTE: flex skeletons are NOT bound by flex's BSD license

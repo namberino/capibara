@@ -21,7 +21,7 @@ This project provides the CMake build for Ghidra's C++ Sleigh library and the Sl
   - `Ghidra/Features/Decompiler/src/decompile/cpp`: the C++ sources of the Sleigh library and of Ghidra's decompiler. The CMake build expects every file in this directory, even though Capibara compiles only the Sleigh library and the specification compiler.
   - `Ghidra/Processors/x86`: the x86 processor specifications, the compiler specifications that describe calling conventions, and the x86 function start patterns.
   - `Ghidra/Features/Base/data`: the lists of functions that never return in PE and ELF files, and the Linux system call numbers for x86 and x86-64. `Ghidra/Features/Base/certification.manifest` records that these files are under Ghidra's license.
-- **Local changes:** The ten patches in `sleigh/src/patches/stable`, which the vendor script applies. They fix undefined behavior and portability problems. They don't change the Sleigh language or the specifications.
+- **Local changes:** The ten patches in `sleigh/src/patches/stable`, which the vendor script applies. They fix undefined behavior and portability problems. They don't change the Sleigh language or the specifications. They change 13 of the vendored files, all in `Ghidra/Features/Decompiler/src/decompile/cpp`: `address.hh`, `bitfield.cc`, `block.cc`, `loadimage_xml.cc`, `pcodecompile.cc`, `semantics.cc`, `semantics.hh`, `slgh_compile.cc`, `slghpatexpress.cc`, `slghscan.cc`, `slghscan.l`, `space.cc`, and `type.cc`. As the Apache License asks, the vendor script starts each of them with a comment that says it changed the file and names the patches.
 
 ## CaDiCaL
 

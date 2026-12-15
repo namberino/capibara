@@ -1,3 +1,9 @@
+/*
+ * Changed for Capibara: scripts/vendor-sleigh.sh applied these patches of
+ * lifting-bits/sleigh to this file of Ghidra (Ghidra_12.2_build):
+ *   0002-Use-stroull-instead-of-stroul-to-parse-address-offse.patch
+ * third_party/README.md describes the changes.
+ */
 /* ###
  * IP: GHIDRA
  *
