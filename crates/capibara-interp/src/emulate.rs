@@ -140,6 +140,18 @@ pub struct Emulation {
     pub branches: BTreeMap<u64, u8>,
 }
 
+/// What a call of a function with arguments did.
+#[derive(Clone, Debug, Default)]
+pub struct CallOutcome {
+    /// What the run found.
+    pub emulation: Emulation,
+    /// The function's result, from the result register, if it returned.
+    pub result: Option<u64>,
+    /// The bytes that the function wrote whose values are known, by
+    /// address.
+    pub written: BTreeMap<u64, u8>,
+}
+
 /// The code to run: the instructions of the recovered program, and others
 /// that the emulator lifts when execution reaches them.
 struct Code<'a> {
@@ -405,6 +417,75 @@ impl<'a> Emulator<'a> {
 
     /// Emulates the function at `entry` within `limits`.
     pub fn run(&mut self, entry: u64, limits: &EmulationLimits) -> Emulation {
+        let (mut run, ret, _) = self.start(entry);
+        self.drive(&mut run, entry, ret, limits);
+        run.found
+    }
+
+    /// Calls the function at `entry` with integer arguments, placed as the
+    /// default calling convention of the file places them, after writing
+    /// `input` to memory: pairs of an address and the bytes to write
+    /// there. Returns what the run found, the function's result if it
+    /// returned, and the bytes that it wrote whose values are known.
+    pub fn call_function(
+        &mut self,
+        entry: u64,
+        arguments: &[u64],
+        input: &[(u64, Vec<u8>)],
+        limits: &EmulationLimits,
+    ) -> CallOutcome {
+        let (mut run, ret, stack) = self.start(entry);
+        for (address, bytes) in input {
+            for (offset, byte) in bytes.iter().enumerate() {
+                let value = run.domain.constant(u128::from(*byte), 1);
+                run.machine
+                    .store(&mut run.domain, address.wrapping_add(offset as u64), &value);
+            }
+        }
+        let pointer = self.pointer();
+        let convention = capibara_platform::compiler_spec(self.image.arch, self.format)
+            .default_convention()
+            .clone();
+        for (index, argument) in arguments.iter().enumerate() {
+            let value = run.domain.constant(u128::from(*argument), pointer);
+            match convention.general_argument(index, pointer) {
+                capibara_platform::Location::Register(name) => {
+                    run.machine.set_register(&mut run.domain, &name, value);
+                }
+                capibara_platform::Location::Stack(offset) => {
+                    run.machine
+                        .store(&mut run.domain, stack.wrapping_add(offset), &value);
+                }
+                capibara_platform::Location::Join(_) => {}
+            }
+        }
+        // The inputs and arguments aren't the function's writes.
+        run.machine.take_stores();
+        run.writers.clear();
+        self.drive(&mut run, entry, ret, limits);
+        let result = (run.found.end == Some(End::Returned))
+            .then(|| self.read_register(&mut run, self.result_register()));
+        let mut written = BTreeMap::new();
+        for &address in run.writers.keys() {
+            if let Some(byte) = run
+                .machine
+                .stored_byte(address)
+                .and_then(|value| run.domain.known(value))
+            {
+                written.insert(address, byte as u8);
+            }
+        }
+        CallOutcome {
+            emulation: run.found,
+            result,
+            written,
+        }
+    }
+
+    /// Prepares a run: the import slots filled, and a return address on
+    /// the stack that ends it. Returns the run, the return address, and
+    /// the stack pointer.
+    fn start(&mut self, entry: u64) -> (Run<'a>, u64, u64) {
         let mut run = Run {
             machine: Machine::new(self.language, self.image),
             domain: Numbers,
@@ -439,7 +520,11 @@ impl<'a> Emulator<'a> {
         let stack_value = run.domain.constant(u128::from(stack), pointer);
         run.machine
             .set_register(&mut run.domain, self.stack_register(), stack_value);
+        (run, ret, stack)
+    }
 
+    /// Runs from `entry` until the run returns to `ret` or ends.
+    fn drive(&mut self, run: &mut Run<'a>, entry: u64, ret: u64, limits: &EmulationLimits) {
         self.enter(entry);
         let mut pc = entry;
         // Calls and stores that were seen before don't count as findings,
@@ -489,8 +574,8 @@ impl<'a> Emulator<'a> {
             if let Some((module, index, found_by)) = run.system.function_at(pc) {
                 run.found.steps += 1;
                 let (site, via_call) = run.transfer;
-                self.scan(&mut run, site);
-                match self.call_library(&mut run, module, index, found_by, site) {
+                self.scan(run, site);
+                match self.call_library(run, module, index, found_by, site) {
                     Some(next) => {
                         if !via_call {
                             run.frames.pop();
@@ -523,7 +608,7 @@ impl<'a> Emulator<'a> {
                 run.machine
                     .execute(&mut run.domain, &mut driver, instruction)
             };
-            self.record_stores(&mut run, address);
+            self.record_stores(run, address);
             let exit = match exit {
                 Ok(exit) => exit,
                 Err(_) => {
@@ -551,28 +636,27 @@ impl<'a> Emulator<'a> {
                     known(&run.domain, &target)
                 }
                 Exit::Call(target) => {
-                    let pc = self.call(&mut run, address, next, target, limits);
+                    let pc = self.call(run, address, next, target, limits);
                     self.enter(pc);
                     pc
                 }
                 Exit::CallIndirect(target) => {
                     let target = known(&run.domain, &target);
-                    let pc = self.call(&mut run, address, next, target, limits);
+                    let pc = self.call(run, address, next, target, limits);
                     self.enter(pc);
                     pc
                 }
                 Exit::Return(target) => {
                     let target = known(&run.domain, &target);
                     let site = run.frames.last().map_or(address, |frame| frame.0);
-                    self.scan(&mut run, site);
+                    self.scan(run, site);
                     run.frames.pop();
                     target
                 }
             };
         }
         let end_site = run.frames.first().map_or(entry, |frame| frame.0);
-        self.scan(&mut run, end_site);
-        run.found
+        self.scan(run, end_site);
     }
 
     /// Handles a call instruction at `site` to `target`, and returns where

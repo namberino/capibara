@@ -27,7 +27,8 @@ pub use absint::{
 };
 pub use bitblast::{Circuit, FALSE, TRUE};
 pub use emulate::{
-    ApiCall, Emulation, EmulationLimits, Emulator, End, RecoveredString, SlotWrite, StringKind,
+    ApiCall, CallOutcome, Emulation, EmulationLimits, Emulator, End, RecoveredString, SlotWrite,
+    StringKind,
 };
 pub use machine::{Driver, Exit, Machine, Stop};
 pub use replay::{Replay, replay};

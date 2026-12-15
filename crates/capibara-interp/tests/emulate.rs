@@ -216,3 +216,90 @@ fn shellcode_finds_functions_in_the_windows_model() {
         );
     }
 }
+
+#[test]
+fn calls_functions_with_arguments() {
+    capibara_testdata::require!();
+    let limits = EmulationLimits::default();
+    let buffer = 0x5000_0000;
+    // System V x86-64 passes arguments in registers, and 32-bit cdecl on
+    // the stack.
+    for name in ["features-elf-x86_64", "features-elf-i386"] {
+        let mut loaded = loaded(name);
+        let factorial = function(&loaded, "factorial");
+        let minimum = function(&loaded, "minimum");
+        let xor_decode = function(&loaded, "xor_decode");
+        let language = loaded.sleigh.language().clone();
+        let mut emulator = Emulator::new(
+            &loaded.image,
+            &loaded.program,
+            &language,
+            &mut loaded.sleigh,
+            HashSet::new(),
+        );
+        let outcome = emulator.call_function(factorial, &[5], &[], &limits);
+        assert_eq!(
+            outcome.result.map(|value| value as u32),
+            Some(120),
+            "{name}"
+        );
+        let outcome = emulator.call_function(minimum, &[7, 3], &[], &limits);
+        assert_eq!(outcome.result.map(|value| value as u32), Some(3), "{name}");
+        // xor_decode(buffer, size, key) decodes the buffer in place.
+        let outcome = emulator.call_function(
+            xor_decode,
+            &[buffer, 4, 0x42],
+            &[(buffer, b"ABCD".to_vec())],
+            &limits,
+        );
+        assert_eq!(outcome.emulation.end, Some(End::Returned), "{name}");
+        let decoded: Vec<u8> = (0..4)
+            .map(|offset| outcome.written[&(buffer + offset)])
+            .collect();
+        assert_eq!(decoded, b"ABCD".map(|byte| byte ^ 0x42), "{name}");
+    }
+    // Windows x64 passes arguments in other registers, and 32-bit Windows
+    // on the stack.
+    let export_hash = |name: &[u8]| {
+        name.iter().fold(0x9e37_79b9u32, |hash, byte| {
+            hash.rotate_left(7) ^ u32::from(*byte)
+        })
+    };
+    for name in ["obfuscated-pe-x86_64.exe", "obfuscated-pe-i386.exe"] {
+        let mut loaded = loaded(name);
+        let hash = function(&loaded, "export_hash");
+        let decrypt = function(&loaded, "decrypt");
+        let language = loaded.sleigh.language().clone();
+        let mut emulator = Emulator::new(
+            &loaded.image,
+            &loaded.program,
+            &language,
+            &mut loaded.sleigh,
+            HashSet::new(),
+        );
+        let outcome = emulator.call_function(
+            hash,
+            &[buffer],
+            &[(buffer, b"VirtualAlloc\0".to_vec())],
+            &limits,
+        );
+        assert_eq!(
+            outcome.result.map(|value| value as u32),
+            Some(export_hash(b"VirtualAlloc")),
+            "{name}"
+        );
+        // decrypt(out, in, size) reads its key, 0x5a, from a global
+        // variable of the image.
+        let output = buffer + 0x100;
+        let outcome = emulator.call_function(
+            decrypt,
+            &[output, buffer, 3],
+            &[(buffer, vec![0x10, 0x20, 0x30])],
+            &limits,
+        );
+        let decrypted: Vec<u8> = (0..3)
+            .map(|offset| outcome.written[&(output + offset)])
+            .collect();
+        assert_eq!(decrypted, [0x10 ^ 0x5a, 0x20 ^ 0x5b, 0x30 ^ 0x5c], "{name}");
+    }
+}
