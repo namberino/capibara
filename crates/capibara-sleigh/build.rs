@@ -370,6 +370,11 @@ fn compile_shim(build_dir: &Path, flags: &CxxFlags) {
         // them don't hide warnings in the shim.
         .flag(format!("-isystem{}", include.display()))
         .flag_if_supported("-Wno-unused-parameter");
+    // Ghidra's headers include zlib.h: use the zlib that libz-sys built, as
+    // the Sleigh build does. MinGW has no system copy.
+    if let Ok(include) = env::var("DEP_Z_INCLUDE") {
+        build.include(include);
+    }
     for flag in &flags.extra {
         build.flag(flag);
     }
