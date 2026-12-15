@@ -124,6 +124,14 @@ fn build_sleigh(
     build_type: &str,
     flags: &CxxFlags,
 ) {
+    let ghidra_dir = ghidra_src
+        .canonicalize()
+        .expect("Ghidra source path")
+        .display()
+        .to_string();
+    // On Windows, canonicalize returns a \\?\ path, which Ninja can't use.
+    // shortcut: a \\?\UNC\ path (a network share) stays broken; use the dunce crate if that's needed.
+    let ghidra_dir = ghidra_dir.strip_prefix(r"\\?\").unwrap_or(&ghidra_dir);
     let mut configure = Command::new("cmake");
     configure
         .arg("-S")
@@ -138,11 +146,7 @@ fn build_sleigh(
         // already have the lifting-bits/sleigh patches applied.
         .arg("-DFETCHCONTENT_FULLY_DISCONNECTED=ON")
         .arg(format!(
-            "-DFETCHCONTENT_SOURCE_DIR_GHIDRASOURCE={}",
-            ghidra_src
-                .canonicalize()
-                .expect("Ghidra source path")
-                .display()
+            "-DFETCHCONTENT_SOURCE_DIR_GHIDRASOURCE={ghidra_dir}"
         ))
         // Build only the library and the specification compiler.
         .arg("-Dsleigh_BUILD_TOOLS=ON")
