@@ -82,8 +82,9 @@ fn installs_updates_and_resolves_packs() {
     let net = scratch.0.join("net");
     std::fs::create_dir_all(&net).unwrap();
     git(&net, &["init", "-q"]);
+    // A literal string, so that the backslashes of Windows paths aren't escapes.
     let manifest = format!(
-        "[pack]\nname = \"net\"\nversion = \"0.1.0\"\nschema = \"^0.2\"\n\n[dependencies]\ncore = {{ git = \"{}\", version = \"^1.0\" }}\n",
+        "[pack]\nname = \"net\"\nversion = \"0.1.0\"\nschema = \"^0.2\"\n\n[dependencies]\ncore = {{ git = '{}', version = \"^1.0\" }}\n",
         core.display()
     );
     let net_rule = "rule two { meta { name = \"two\" scope = function } match(F) :- capability(core.one, F). }\n";
@@ -328,7 +329,7 @@ fn installs_packs_from_the_index() {
     std::fs::write(
         index.join("packs/net.toml"),
         format!(
-            "name = \"net\"\ndescription = \"Network capabilities.\"\ngit = \"file://{}\"\ntags = [\"network\"]\nkeys = [\"{}\"]\n",
+            "name = \"net\"\ndescription = \"Network capabilities.\"\ngit = 'file://{}'\ntags = [\"network\"]\nkeys = [\"{}\"]\n",
             net.display(),
             alice_public.trim()
         ),
@@ -347,7 +348,7 @@ fn installs_packs_from_the_index() {
     std::fs::write(
         store.root().join("config.toml"),
         format!(
-            "index = \"file://{}\"\nrequire_signatures = true\n",
+            "index = 'file://{}'\nrequire_signatures = true\n",
             index.display()
         ),
     )
@@ -381,7 +382,7 @@ fn installs_packs_from_the_index() {
     assert!(error.contains("app 1.0.0 isn't signed"), "{error}");
     std::fs::write(
         store.root().join("config.toml"),
-        format!("index = \"file://{}\"\n", index.display()),
+        format!("index = 'file://{}'\n", index.display()),
     )
     .unwrap();
     let added = store
@@ -405,25 +406,29 @@ fn refuses_hostile_packs() {
     let store = Store::open(scratch.0.join("home"));
 
     // A symbolic link in a repository is refused before anything is read
-    // through it.
-    let linked = scratch.0.join("linked");
-    std::fs::create_dir_all(linked.join("rules")).unwrap();
-    git(&linked, &["init", "-q"]);
-    std::fs::write(
-        linked.join("pack.toml"),
-        "[pack]\nname = \"linked\"\nversion = \"1.0.0\"\nschema = \"^1.0\"\n",
-    )
-    .unwrap();
-    std::os::unix::fs::symlink("/", linked.join("rules/everything")).unwrap();
-    git(&linked, &["add", "-A"]);
-    git(&linked, &["commit", "-q", "-m", "1.0.0"]);
-    git(&linked, &["tag", "1.0.0"]);
-    let error = store
-        .add(&format!("file://{}", linked.display()), Policy::default())
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("symbolic links"), "{error}");
-    assert!(!store.root().join("packs/linked").exists());
+    // through it. Making one on Windows needs a privilege, so only Unix
+    // tests this.
+    #[cfg(unix)]
+    {
+        let linked = scratch.0.join("linked");
+        std::fs::create_dir_all(linked.join("rules")).unwrap();
+        git(&linked, &["init", "-q"]);
+        std::fs::write(
+            linked.join("pack.toml"),
+            "[pack]\nname = \"linked\"\nversion = \"1.0.0\"\nschema = \"^1.0\"\n",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink("/", linked.join("rules/everything")).unwrap();
+        git(&linked, &["add", "-A"]);
+        git(&linked, &["commit", "-q", "-m", "1.0.0"]);
+        git(&linked, &["tag", "1.0.0"]);
+        let error = store
+            .add(&format!("file://{}", linked.display()), Policy::default())
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("symbolic links"), "{error}");
+        assert!(!store.root().join("packs/linked").exists());
+    }
 
     // A URL that git would read as an option.
     let error = store
@@ -462,7 +467,7 @@ fn the_index_cannot_change_a_packs_key() {
     std::fs::write(index.join("index.toml"), "[index]\nformat = 1\n").unwrap();
     let entry = |repository: &Path, key: &str| {
         format!(
-            "name = \"net\"\ndescription = \"Network.\"\ngit = \"file://{}\"\nkeys = [\"{}\"]\n",
+            "name = \"net\"\ndescription = \"Network.\"\ngit = 'file://{}'\nkeys = [\"{}\"]\n",
             repository.display(),
             key.trim()
         )
@@ -475,7 +480,7 @@ fn the_index_cannot_change_a_packs_key() {
     std::fs::create_dir_all(store.root()).unwrap();
     std::fs::write(
         store.root().join("config.toml"),
-        format!("index = \"file://{}\"\n", index.display()),
+        format!("index = 'file://{}'\n", index.display()),
     )
     .unwrap();
     store.update_index().unwrap();

@@ -62,6 +62,10 @@ fn main() {
         .define("QUIET", None)
         .warnings(false)
         .files(&cpp_files);
+    // MinGW's C library has no getc_unlocked or putc_unlocked.
+    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows") {
+        library.define("NUNLOCKED", None);
+    }
     for flag in &extra {
         library.flag(flag);
     }

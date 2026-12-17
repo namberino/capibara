@@ -181,8 +181,8 @@ struct AnalyzeArgs {
     #[arg(long, value_enum, default_value_t = Profile::Default)]
     profile: Profile,
 
-    /// The directory of installed packs. Defaults to CAPIBARA_HOME or
-    /// ~/.local/share/capibara.
+    /// The directory of installed packs. Defaults to CAPIBARA_HOME, or
+    /// ~/.local/share/capibara (%LOCALAPPDATA%\capibara on Windows).
     #[arg(long, value_name = "DIRECTORY")]
     home: Option<PathBuf>,
 
@@ -242,8 +242,8 @@ struct QueryArgs {
     #[arg(long, default_value_t = capibara_rules::DEFAULT_BUDGET)]
     budget: u64,
 
-    /// The directory of installed packs. Defaults to CAPIBARA_HOME or
-    /// ~/.local/share/capibara.
+    /// The directory of installed packs. Defaults to CAPIBARA_HOME, or
+    /// ~/.local/share/capibara (%LOCALAPPDATA%\capibara on Windows).
     #[arg(long, value_name = "DIRECTORY")]
     home: Option<PathBuf>,
 
@@ -288,8 +288,8 @@ struct McpArgs {
     #[arg(long, default_value_t = capibara_rules::DEFAULT_BUDGET)]
     budget: u64,
 
-    /// The directory of installed packs. Defaults to CAPIBARA_HOME or
-    /// ~/.local/share/capibara.
+    /// The directory of installed packs. Defaults to CAPIBARA_HOME, or
+    /// ~/.local/share/capibara (%LOCALAPPDATA%\capibara on Windows).
     #[arg(long, value_name = "DIRECTORY")]
     home: Option<PathBuf>,
 
@@ -376,8 +376,8 @@ struct ExplainArgs {
     #[arg(long, default_value_t = capibara_rules::DEFAULT_BUDGET)]
     budget: u64,
 
-    /// The directory of installed packs. Defaults to CAPIBARA_HOME or
-    /// ~/.local/share/capibara.
+    /// The directory of installed packs. Defaults to CAPIBARA_HOME, or
+    /// ~/.local/share/capibara (%LOCALAPPDATA%\capibara on Windows).
     #[arg(long, value_name = "DIRECTORY")]
     home: Option<PathBuf>,
 
@@ -475,8 +475,8 @@ struct SignaturesArgs {
 /// Options for the pack commands.
 #[derive(clap::Args)]
 struct PackArgs {
-    /// The directory of installed packs. Defaults to CAPIBARA_HOME or
-    /// ~/.local/share/capibara.
+    /// The directory of installed packs. Defaults to CAPIBARA_HOME, or
+    /// ~/.local/share/capibara (%LOCALAPPDATA%\capibara on Windows).
     #[arg(long, value_name = "DIRECTORY", global = true)]
     home: Option<PathBuf>,
 

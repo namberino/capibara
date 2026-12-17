@@ -1,0 +1,6 @@
+# Link MinGW-w64's runtime libraries statically, so that capibara.exe runs
+# without MinGW's DLLs. libstdc++ also needs CXXSTDLIB=static:-bundle=stdc++
+# in the environment of the build, because build scripts choose how to link
+# it; see the README.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-arg=-static"]

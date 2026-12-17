@@ -27,8 +27,35 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
+  # Linux and Windows builds must give the same reports for the same files.
+  # This job collects programs from both systems, so both builds analyze the
+  # same bytes, and the compare job checks that their reports are identical.
+  samples:
+    name: Collect samples (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Collect system programs
+        shell: bash
+        run: |
+          mkdir samples
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp /c/Windows/System32/whoami.exe samples/whoami-x86_64.exe
+            cp /c/Windows/SysWOW64/whoami.exe samples/whoami-x86.exe
+          else
+            cp /usr/bin/ls samples/ls
+            cp /usr/bin/true samples/true
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samples-${{ runner.os }}
+          path: samples
+
   test:
     name: Build and test
+    needs: samples
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +105,25 @@ jobs:
         run: >
           cargo run --locked --offline -p capibara-difftest --
           --check --random 100000 /usr/bin/ls
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: samples-*
+          path: samples
+          merge-multiple: true
+      # The analysis reuses the build of the tests, like the comparison with
+      # iced-x86.
+      - name: Analyze the samples
+        timeout-minutes: 30
+        run: |
+          mkdir reports
+          for sample in samples/*; do
+            cargo run --locked --offline -p capibara-cli -- analyze --json --no-cache \
+              --pack examples/packs/starter "$sample" > "reports/$(basename "$sample").json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ runner.os }}
+          path: reports
       # The cache is saved even when a step fails, so that the next run
       # doesn't build Z3 again.
       - name: Save the build cache
@@ -89,6 +135,102 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  windows:
+    name: Build and test on Windows
+    needs: samples
+    runs-on: windows-2025
+    env:
+      # The cmake crate would otherwise pick MSYS Makefiles under MSYS2.
+      CMAKE_GENERATOR: Ninja
+      # Link libstdc++ statically, so capibara.exe needs no MinGW DLLs.
+      CXXSTDLIB: static:-bundle=stdc++
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      # Capibara builds with the MinGW-w64 toolchain on Windows.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-ninja
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal --component clippy --target wasm32-unknown-unknown
+          rustup default stable-x86_64-pc-windows-gnu
+      - name: Restore the build cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-gnu-cargo-${{ hashFiles('Cargo.lock', 'third_party/**/CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-gnu-cargo-
+      - name: Fetch dependencies
+        run: cargo fetch --locked
+      - name: Lint
+        run: |
+          cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+          cargo clippy --manifest-path examples/plugins/Cargo.toml --target wasm32-unknown-unknown --locked --offline -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked --offline
+        env:
+          CAPIBARA_REQUIRE_PLUGINS: "1"
+      - name: Compare with iced-x86
+        run: >
+          cargo run --locked --offline -p capibara-difftest --
+          --check --random 100000 C:/Windows/System32/whoami.exe
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: samples-*
+          path: samples
+          merge-multiple: true
+      # The analysis reuses the build of the tests, like the comparison with
+      # iced-x86.
+      - name: Analyze the samples
+        timeout-minutes: 30
+        run: |
+          mkdir reports
+          for sample in samples/*; do
+            cargo run --locked --offline -p capibara-cli -- analyze --json --no-cache \
+              --pack examples/packs/starter "$sample" > "reports/$(basename "$sample").json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ runner.os }}
+          path: reports
+      - name: Save the build cache
+        if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  compare:
+    name: Compare Linux and Windows reports
+    needs: [test, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: reports-Linux
+          path: linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: reports-Windows
+          path: windows
+      - name: Compare
+        run: diff -r linux windows
 
   fuzz:
     name: Fuzz

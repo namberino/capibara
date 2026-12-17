@@ -155,7 +155,7 @@ A pack has a `pack.toml` manifest, rules under `rules/`, and tests under `tests/
 | `capibara pack test [dir]` | Runs a pack's tests against its snapshots. |
 | `capibara pack import-capa <rules> <output>` | Translates capa rules into a pack. |
 
-Packs install into `CAPIBARA_HOME`, or `~/.local/share/capibara` by default. The lock file records each pack's version, source, requirement, and Git commit. Only installation runs `git` and uses the network.
+Packs install into `CAPIBARA_HOME`, or by default into `~/.local/share/capibara`, or `%LOCALAPPDATA%\capibara` on Windows. The lock file records each pack's version, source, requirement, and Git commit. Only installation runs `git` and uses the network.
 
 `examples/packs/starter` is a small pack that shows the format. Its rules find run-time linking, memory that can be written and executed, FNV hashes, loops that encode with exclusive or, CPUID, the time stamp counter, and exit system calls in the test programs, and its tests run against snapshots of two of them.
 

@@ -475,6 +475,8 @@ fn reads_only_regular_files_under_the_roots() {
             json!({"path": path.display().to_string(), "query": "os(N)"}),
         )
     };
+    // Only Unix adds the cases of a symbolic link and a FIFO.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut messages = vec![
         query(1, &scratch.0.join("outside.bin")),
         query(2, &scratch.0.join("missing.bin")),

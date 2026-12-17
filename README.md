@@ -84,6 +84,18 @@ cargo install --path crates/capibara-cli --locked
 
 The first build compiles the vendored Sleigh library and the CaDiCaL SAT solver, and the Z3 solver from source, which takes about 7 minutes. The build downloads nothing after Cargo fetches the Rust crates.
 
+On Windows, Capibara builds with MinGW-w64, for example from WinLibs or from the MINGW64 environment of MSYS2, and the Rust toolchain for `x86_64-pc-windows-gnu`. In PowerShell:
+
+```powershell
+rustup toolchain install stable-x86_64-pc-windows-gnu
+rustup override set stable-x86_64-pc-windows-gnu
+$env:CMAKE_GENERATOR = "Ninja"
+$env:CXXSTDLIB = "static:-bundle=stdc++"
+cargo install --path crates/capibara-cli --locked
+```
+
+`CXXSTDLIB` links the C++ standard library statically, so that `capibara.exe` runs without MinGW's DLLs. On Windows, packs install into `%LOCALAPPDATA%\capibara`, and the fact cache is in `%LOCALAPPDATA%\capibara\cache`.
+
 ## Usage
 
 ### Analyzing a file
