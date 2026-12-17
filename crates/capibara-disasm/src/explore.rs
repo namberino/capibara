@@ -253,6 +253,12 @@ impl<'a> Recovery<'a> {
                     pattern_passes += 1;
                     continue;
                 }
+                // The drafts still hold the guesses just rejected and what
+                // they called, until a round runs without them. Rejected
+                // starts never come back, so this ends.
+                if rejected && !self.partial {
+                    continue;
+                }
                 break;
             }
         }
