@@ -48,6 +48,8 @@ struct Draft {
     loads: BTreeMap<u64, u64>,
     invalid: BTreeSet<u64>,
     returns_directly: bool,
+    /// True if only guesses suggest the function.
+    guess: bool,
 }
 
 impl Draft {
@@ -294,7 +296,10 @@ impl<'a> Recovery<'a> {
 
     /// Adds the addresses that relocated pointers and instruction constants
     /// hold, when they point at code outside every known function. Returns
-    /// true if it added any.
+    /// true if it added any. Addresses that start like data are left out
+    /// before exploring them, which `reject_guesses` would do after: text
+    /// decodes as long runs of instructions, and 32-bit Windows files keep
+    /// it in .text, where every string that code points to would be explored.
     fn add_pointer_starts(&mut self) -> bool {
         let covered: HashSet<u64> = self
             .drafts
@@ -336,6 +341,7 @@ impl<'a> Recovery<'a> {
                 || self.rejected.contains(&target)
                 || !self.image.is_executable(target)
                 || self.inside_instruction(target, &covered)
+                || self.starts_like_data(target)
             {
                 continue;
             }
@@ -353,6 +359,7 @@ impl<'a> Recovery<'a> {
                 || self.rejected.contains(&target)
                 || !self.image.is_executable(target)
                 || self.inside_instruction(target, &covered)
+                || self.starts_like_data(target)
             {
                 continue;
             }
@@ -625,6 +632,10 @@ impl<'a> Recovery<'a> {
     fn explore(&mut self, entry: u64) -> Draft {
         let mut draft = Draft {
             entry,
+            guess: self
+                .sources
+                .get(&entry)
+                .is_some_and(|sources| sources.iter().all(|source| source.is_guess())),
             ..Draft::default()
         };
         let mut work = vec![entry];
@@ -707,6 +718,15 @@ impl<'a> Recovery<'a> {
         let mut address = start;
         loop {
             if draft.instructions.contains(&address) {
+                return;
+            }
+            // Two zero bytes decode as add [eax], al, which compilers don't
+            // emit but padding and the ends of strings hold, so a guess that
+            // reaches them is data. Stopping there keeps from exploring data
+            // that runs on for thousands of instructions.
+            let mut bytes = [0xffu8; 2];
+            if draft.guess && self.image.read(address, &mut bytes) && bytes == [0, 0] {
+                draft.invalid.insert(address);
                 return;
             }
             let Some(insn) = self.insn(address) else {
