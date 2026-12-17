@@ -628,6 +628,57 @@ fn sinks(image: &Image, language: &LanguageInfo, ssa: &Ssa) -> Vec<(u64, Sink, O
 /// The longest simplified expression that metrics keep, in characters.
 const MAX_TEXT: usize = 400;
 
+/// Returns the text of an expression as egg writes it, cut to [`MAX_TEXT`]
+/// and ended with " ..." when longer. The text writes a subexpression once
+/// for each use, so it can be exponentially longer than the expression:
+/// writing stops as soon as the text is too long.
+fn text_of(expression: &RecExpr<BitVector>) -> String {
+    let nodes = expression.as_ref();
+    let Some(root) = nodes.len().checked_sub(1) else {
+        return "()".to_string();
+    };
+    let mut text = String::new();
+    if !write_text(nodes, root, &mut text) {
+        let mut end = MAX_TEXT;
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text.truncate(end);
+        text.push_str(" ...");
+    }
+    text
+}
+
+/// Appends the node at `index` and its children to `text`, as egg's s-expressions
+/// do. Returns false once the text is longer than [`MAX_TEXT`].
+fn write_text(nodes: &[BitVector], index: usize, text: &mut String) -> bool {
+    let node = &nodes[index];
+    if !node.is_leaf() {
+        text.push('(');
+    }
+    let op = node.to_string();
+    if op.is_empty() || op.contains(['(', ')', ' ', '\t', '{', '}', '%']) {
+        text.push('"');
+        text.push_str(&op);
+        text.push('"');
+    } else {
+        text.push_str(&op);
+    }
+    if text.len() > MAX_TEXT {
+        return false;
+    }
+    if !node.is_leaf() {
+        for &child in node.children() {
+            text.push(' ');
+            if !write_text(nodes, usize::from(child), text) {
+                return false;
+            }
+        }
+        text.push(')');
+    }
+    text.len() <= MAX_TEXT
+}
+
 /// Simplifies the expressions of a function that mix arithmetic and
 /// bitwise operations.
 pub fn function_expressions(
@@ -656,18 +707,7 @@ pub fn function_expressions(
             break;
         }
         let simplified = simplify(&expression, limits);
-        let text = (simplified.after < simplified.before).then(|| {
-            let mut text = simplified.expression.to_string();
-            if text.len() > MAX_TEXT {
-                let mut end = MAX_TEXT;
-                while !text.is_char_boundary(end) {
-                    end -= 1;
-                }
-                text.truncate(end);
-                text.push_str(" ...");
-            }
-            text
-        });
+        let text = (simplified.after < simplified.before).then(|| text_of(&simplified.expression));
         results.push(ExpressionMetrics {
             function,
             site,
@@ -688,6 +728,53 @@ mod tests {
     fn simplified(text: &str) -> Simplified {
         let expression: RecExpr<BitVector> = text.parse().unwrap();
         simplify(&expression, &SimplifyLimits::default())
+    }
+
+    /// The text that egg writes, cut as `text_of` cuts it.
+    fn egg_text(expression: &RecExpr<BitVector>) -> String {
+        let mut text = expression.to_string();
+        if text.len() > MAX_TEXT {
+            text.truncate(MAX_TEXT);
+            text.push_str(" ...");
+        }
+        text
+    }
+
+    #[test]
+    fn writes_text_as_egg_does() {
+        for text in [
+            "x",
+            "(+ 32 (^ 32 x y) (* 32 2 (& 32 x y)))",
+            "(neg 8 (~ 8 x))",
+            "(<< 64 x 3)",
+        ] {
+            let expression: RecExpr<BitVector> = text.parse().unwrap();
+            assert_eq!(text_of(&expression), egg_text(&expression));
+        }
+        // Longer than the limit: 64 copies of the same sum.
+        let mut expression = RecExpr::default();
+        let width = expression.add(BitVector::Number(32));
+        let mut sum = expression.add(BitVector::Input("x".into()));
+        for _ in 0..6 {
+            sum = expression.add(BitVector::Add([width, sum, sum]));
+        }
+        assert!(expression.to_string().len() > MAX_TEXT);
+        assert_eq!(text_of(&expression), egg_text(&expression));
+    }
+
+    #[test]
+    fn cuts_text_of_shared_subexpressions_short() {
+        // Each sum uses the one before twice: the whole text would have
+        // 2^100 copies of x.
+        let mut expression = RecExpr::default();
+        let width = expression.add(BitVector::Number(32));
+        let mut sum = expression.add(BitVector::Input("x".into()));
+        for _ in 0..100 {
+            sum = expression.add(BitVector::Add([width, sum, sum]));
+        }
+        let text = text_of(&expression);
+        assert_eq!(text.len(), MAX_TEXT + " ...".len());
+        assert!(text.starts_with("(+ 32 (+ 32 (+ 32"));
     }
 
     #[test]
