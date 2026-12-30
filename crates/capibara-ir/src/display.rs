@@ -127,7 +127,7 @@ impl fmt::Display for PcodeOpDisplay<'_> {
 /// Returns the signed operation index of a branch within an instruction.
 /// Sleigh stores the index in the constant's size, so negative indexes of
 /// small constants need sign extension.
-fn relative_offset(target: &Varnode) -> i64 {
+pub(crate) fn relative_offset(target: &Varnode) -> i64 {
     let bits = target.size.saturating_mul(8);
     if bits == 0 || bits >= 64 {
         return target.offset as i64;

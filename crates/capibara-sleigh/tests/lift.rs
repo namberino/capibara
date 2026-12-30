@@ -24,7 +24,7 @@ fn pcode(lifted: &Lifted, language: &LanguageInfo) -> Vec<String> {
 #[test]
 fn every_language_loads_with_the_expected_spaces() {
     let ids: Vec<&str> = Language::all().map(|language| language.id()).collect();
-    assert_eq!(ids, [Language::X86, Language::X86_64]);
+    assert_eq!(ids, [Language::X86, Language::X86_64, Language::AARCH64]);
     for language in Language::all() {
         let sleigh = Sleigh::new(language).unwrap();
         let info = sleigh.language();
@@ -42,8 +42,45 @@ fn every_language_loads_with_the_expected_spaces() {
             SpaceKind::Internal
         );
         assert!(info.registers.by_name(&info.program_counter).is_some());
-        assert!(info.user_ops.iter().any(|name| name == "cpuid"));
+        let operation = if info.id == Language::AARCH64 {
+            "CallSupervisor"
+        } else {
+            "cpuid"
+        };
+        assert!(info.user_ops.iter().any(|name| name == operation));
     }
+}
+
+#[test]
+fn lifts_arm64() {
+    let mut sleigh = Sleigh::new(Language::by_id(Language::AARCH64).unwrap()).unwrap();
+    let opcodes = |lifted: &Lifted| -> Vec<Opcode> {
+        lifted.instructions[0]
+            .ops
+            .iter()
+            .map(|op| op.opcode)
+            .collect()
+    };
+    // ret
+    let lifted = sleigh.lift(0x1000, &[0xc0, 0x03, 0x5f, 0xd6], 1);
+    assert_eq!(lifted.instructions[0].length, 4);
+    assert_eq!(opcodes(&lifted).last(), Some(&Opcode::Return));
+    // bl 0x1008 leaves the return address in x30.
+    let lifted = sleigh.lift(0x1000, &[0x02, 0x00, 0x00, 0x94], 1);
+    assert_eq!(
+        pcode(&lifted, sleigh.language()),
+        ["x30 = INT_ADD 0x1000:8, 0x4:8", "CALL ram[0x1008]:8"]
+    );
+    // The bytes of an instruction can run out.
+    let lifted = sleigh.lift(0x1000, &[0xc0, 0x03], 1);
+    assert!(lifted.instructions.is_empty());
+    let text = sleigh
+        .disassemble(0x1000, &[0x81, 0x46, 0x82, 0xd2])
+        .unwrap();
+    assert_eq!(
+        (text.mnemonic.as_str(), text.operands.as_str()),
+        ("mov", "x1, #0x1234")
+    );
 }
 
 #[test]
@@ -209,7 +246,9 @@ fn reports_truncated_instructions() {
 
 #[test]
 fn rejects_instructions_longer_than_the_processor_allows() {
-    for language in Language::all() {
+    let arm64 = Language::by_id(Language::AARCH64).unwrap();
+    assert_eq!(arm64.max_instruction_length(), 4);
+    for language in Language::all().filter(|language| language.id() != Language::AARCH64) {
         assert_eq!(language.max_instruction_length(), 15);
         let mut sleigh = Sleigh::new(language).unwrap();
         // 14 operand-size prefixes and NOP make 15 bytes, which is allowed.

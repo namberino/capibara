@@ -20,7 +20,7 @@ readonly GHIDRA_TAG="Ghidra_12.2_build"
 readonly GHIDRA_COMMIT="8ca9077040cc43cd790babcfccf19475622a3e9a"
 
 # Processors whose specifications Capibara compiles.
-readonly PROCESSORS=("x86")
+readonly PROCESSORS=("AARCH64" "x86")
 
 # Paths in the Ghidra repository that Capibara uses, apart from processors.
 readonly GHIDRA_PATHS=(

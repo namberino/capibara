@@ -19,7 +19,7 @@ use capibara_ir::{Definition, Opcode, Operand, Ssa, ValueId};
 use capibara_loader::Image;
 
 use crate::absint::ReadOnly;
-use crate::ssa_tools::{Extracted, extract, same_value};
+use crate::ssa_tools::{Extracted, extract, remainder, same_value};
 use crate::value::{Domain, MAX_CONCRETE, evaluate};
 
 /// Where an input of a slice comes from.
@@ -529,6 +529,15 @@ impl Builder<'_> {
             }
             (Opcode::IntAnd | Opcode::IntOr, [a, b]) if same_value(ssa, *a, *b, 0) => {
                 return self.operand(*a, depth + 1);
+            }
+            (Opcode::IntSub, [a, b]) => {
+                if let Some((opcode, divisor)) = remainder(ssa, *a, *b) {
+                    let divisor = self.operand(divisor, depth + 1)?;
+                    if self.known(divisor).is_some_and(|divisor| divisor != 0) {
+                        let dividend = self.operand(*a, depth + 1)?;
+                        return self.operation(opcode, vec![dividend, divisor], size);
+                    }
+                }
             }
             (Opcode::SubPiece, [whole, Operand::Constant { value: offset, .. }]) => {
                 if let Some(part) = extract(ssa, *whole, *offset, size, 0) {

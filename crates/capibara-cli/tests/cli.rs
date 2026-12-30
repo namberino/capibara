@@ -438,7 +438,7 @@ fn analyze_writes_a_json_report() {
         String::from_utf8_lossy(&output.stderr)
     );
     let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(report["schema_version"], "1.0.0");
+    assert_eq!(report["schema_version"], "1.1.0");
     assert_eq!(report["sample"]["format"], "pe");
     assert_eq!(report["analysis"]["packs"][0]["name"], "starter");
     let rules: Vec<&str> = report["capabilities"]
@@ -1697,7 +1697,7 @@ fn serves_mcp_over_standard_input_and_output() {
     assert_eq!(answers.len(), 2);
     assert_eq!(answers[0]["result"]["supportedVersions"][0], "2026-07-28");
     let report = &answers[1]["result"]["structuredContent"];
-    assert_eq!(report["schema_version"], "1.0.0");
+    assert_eq!(report["schema_version"], "1.1.0");
     assert!(
         report["analysis"]["verdicts"]["confirmed"]
             .as_u64()

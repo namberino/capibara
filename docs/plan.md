@@ -17,7 +17,7 @@ This document lists the features that Capibara will support in the future. The o
 ## File formats and processors
 
 - **.NET assemblies.** Analyze the IL code of .NET assemblies, with facts for their types, methods, and member references. capa's rules for .NET, 94 of the rules in its repository, would then translate.
-- **ARM and ARM64.** Lift ARM and ARM64 code with Sleigh's specifications for them, with their calling conventions and platform data.
+- **More of ARM.** Lift 32-bit ARM code with Sleigh's specification for it, with its calling conventions and platform data, and load ARM64 files for Windows.
 - **Mach-O.** Load Mach-O files and their fat variants.
 - **Android APK.** Analyze Dalvik bytecode, with facts for the manifest, permissions, and intents.
 

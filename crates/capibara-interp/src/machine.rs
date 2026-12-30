@@ -239,7 +239,12 @@ impl<'a, D: Domain> Machine<'a, D> {
         op.inputs
             .first()
             .and_then(|index| self.language.user_ops.get(index.offset as usize))
-            .is_some_and(|name| matches!(name.as_str(), "syscall" | "swi" | "sysenter"))
+            .is_some_and(|name| {
+                matches!(
+                    name.as_str(),
+                    "syscall" | "swi" | "sysenter" | "CallSupervisor"
+                )
+            })
     }
 
     /// Returns the cell that holds a register varnode: its offset, size,

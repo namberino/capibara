@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use capibara_disasm::{
-    CallTarget, EdgeKind, Flow, FunctionSource, Options, Program, classify, recover,
+    CallTarget, EdgeKind, Flow, FunctionSource, Options, Program, classify, constants, recover,
 };
 use capibara_ir::Lifter;
 use capibara_loader::{Arch, EntryKind, Image, ImportName, load, load_raw};
@@ -694,4 +694,155 @@ fn fuzz_regressions_recover_consistently() {
         }
     }
     assert!(count > 0);
+}
+
+const ARM64: [&str; 2] = ["features-elf-aarch64", "library-elf-aarch64.so"];
+
+/// Joins ARM64 instructions.
+fn words(words: &[u32]) -> Vec<u8> {
+    words.iter().flat_map(|word| word.to_le_bytes()).collect()
+}
+
+#[test]
+fn classifies_arm64_control_flow() {
+    let cases: &[(u32, Flow)] = &[
+        (0xd503_201f, Flow::FallThrough),    // nop
+        (0xd503_245f, Flow::FallThrough),    // bti c
+        (0xd65f_03c0, Flow::Return),         // ret
+        (0xd65f_0bff, Flow::Return),         // retaa
+        (0x1400_0002, Flow::Jump(0x1008)),   // b
+        (0x1400_0000, Flow::Stop),           // b to itself
+        (0x5400_0040, Flow::Branch(0x1008)), // b.eq
+        (0xb400_0040, Flow::Branch(0x1008)), // cbz
+        (0x3600_0040, Flow::Branch(0x1008)), // tbz
+        (0x9400_0002, Flow::Call(0x1008)),   // bl
+        (0xd63f_0100, Flow::IndirectCall),   // blr x8
+        (0xd61f_0100, Flow::IndirectJump),   // br x8
+        (0xd420_0020, Flow::Stop),           // brk #1
+        (0x0000_0000, Flow::Stop),           // udf #0
+        (0xd400_0001, Flow::FallThrough),    // svc #0
+        (0x1a81_0000, Flow::FallThrough),    // csel
+    ];
+    for &(word, flow) in cases {
+        assert_eq!(
+            flow_of(Arch::Aarch64, &word.to_le_bytes()),
+            flow,
+            "{word:#010x}"
+        );
+    }
+}
+
+#[test]
+fn recovers_arm64_programs() {
+    capibara_testdata::require!();
+    for name in ARM64 {
+        let image = corpus(name);
+        let program = recover_image(&image);
+        for function in program.functions.values() {
+            let at = function.name.as_deref().unwrap_or("?");
+            assert!(function.unresolved_jumps.is_empty(), "{name}: {at}");
+            assert!(function.invalid.is_empty(), "{name}: {at}");
+        }
+        // The compiler's table of offsets.
+        let dispatch = &program.functions[&symbol(&image, "dispatch")];
+        assert_eq!(dispatch.jump_tables.len(), 1, "{name}");
+        assert_eq!(dispatch.jump_tables[0].cases.len(), 16, "{name}");
+        // Code after brk isn't part of the function.
+        let require = &program.functions[&symbol(&image, "require")];
+        assert_eq!(require.instructions().count(), 3, "{name}");
+        // The table of code addresses, which the library's file doesn't hold.
+        let interpret = &program.functions[&symbol(&image, "interpret")];
+        assert_eq!(interpret.jump_tables.len(), 4, "{name}");
+        for table in &interpret.jump_tables {
+            let targets: BTreeSet<u64> = table.cases.iter().map(|&(_, target)| target).collect();
+            assert_eq!(targets.len(), 4, "{name}: {targets:x?}");
+        }
+    }
+}
+
+#[test]
+fn follows_arm64_linkage_tables_to_imports() {
+    capibara_testdata::require!();
+    let image = corpus("library-elf-aarch64.so");
+    let program = recover_image(&image);
+    for (function, import, tail) in [("announce", "puts", false), ("run_shell", "system", true)] {
+        let calls = &program.functions[&symbol(&image, function)].calls;
+        assert_eq!(calls.len(), 1, "{function}: {calls:?}");
+        assert_eq!(calls[0].tail, tail, "{function}");
+        match through_thunks(&program, calls[0].target) {
+            CallTarget::Import(slot) => assert_eq!(import_name(&image, slot), import),
+            other => panic!("{function}: {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn damaged_arm64_code_is_safe() {
+    // An instruction cut short, and one that no processor has.
+    for bytes in [
+        vec![0xc0, 0x03],
+        words(&[0xd503_201f, 0xffff_ffff]),
+        words(&[0xd503_201f])[..3].to_vec(),
+    ] {
+        let mut image = load_raw(&bytes, Arch::Aarch64, 0x1000);
+        image.entry = Some(0x1000);
+        recover_image(&image);
+    }
+}
+
+#[test]
+fn constants_stay_out_of_system_registers() {
+    // mov x0, #5; msr tpidr_el0, x0; cbz w6, +8; nop; mrs x1, tpidr_el0;
+    // add x2, x0, #1; ret. ARM64 has hundreds of system registers, and
+    // following them all would let a small file take hours.
+    let words: [u32; 7] = [
+        0xd280_00a0,
+        0xd51b_d040,
+        0x3400_0046,
+        0xd503_201f,
+        0xd53b_d041,
+        0x9100_0402,
+        0xd65f_03c0,
+    ];
+    let code: Vec<u8> = words.iter().flat_map(|word| word.to_le_bytes()).collect();
+    let image = load_raw(&code, Arch::Aarch64, 0x1000);
+    let mut sleigh = Sleigh::new(Language::by_id(Language::AARCH64).unwrap()).unwrap();
+    let program = recover(&image, &mut sleigh, &Options::default());
+    let function = &program.functions[&0x1000];
+    let found = constants(
+        &image,
+        &program,
+        sleigh.language(),
+        function,
+        &["sp", "x29"],
+    );
+    let value = |site: u64| found[&site].registers.first().unwrap().1;
+    assert_eq!(value(0x1010), None);
+    assert_eq!(value(0x1014), Some(6));
+}
+
+#[test]
+fn finds_functions_from_arm64_addresses() {
+    // The first half of a large constant is the address of the first return,
+    // adr and a pair of adrp and add compute those of the next two, and
+    // another instruction overwrites the page for the last one.
+    let code = words(&[
+        0xd282_0500, // mov x0, #0x1028
+        0xf2b3_6780, // movk x0, #0x9b3c, lsl #16
+        0x1000_0121, // adr x1, 0x102c
+        0x9000_0002, // adrp x2, 0x1000
+        0xd503_201f, // nop
+        0x9100_c042, // add x2, x2, #0x30
+        0x9000_0003, // adrp x3, 0x1000
+        0xaa04_03e3, // mov x3, x4
+        0x9100_d063, // add x3, x3, #0x34
+        0xd65f_03c0, // ret
+        0xd65f_03c0,
+        0xd65f_03c0,
+        0xd65f_03c0,
+        0xd65f_03c0,
+    ]);
+    let program = recover_image(&load_raw(&code, Arch::Aarch64, 0x1000));
+    let entries: Vec<u64> = program.functions.keys().copied().collect();
+    assert_eq!(entries, [0x1000, 0x102c, 0x1030]);
 }

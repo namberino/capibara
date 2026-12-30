@@ -112,7 +112,7 @@
         },
         "arch": {
           "type": "string",
-          "description": "The architecture: x86 or x86_64. Later minor versions may add architectures."
+          "description": "The architecture: x86, x86_64, or aarch64. Later minor versions may add architectures."
         },
         "base_address": {
           "$ref": "#/$defs/address",
@@ -806,7 +806,7 @@
         "decoder_disagreements": {
           "type": "integer",
           "minimum": 0,
-          "description": "The number of instructions that Sleigh decodes but iced-x86 decodes differently or not at all: encodings that compilers don't emit and that obfuscators use against disassemblers."
+          "description": "The number of instructions that Sleigh decodes but iced-x86 decodes differently or not at all: encodings that compilers don't emit and that obfuscators use against disassemblers. Always 0 for ARM64, which iced-x86 doesn't decode."
         },
         "max_cyclomatic_complexity": {
           "type": "integer",

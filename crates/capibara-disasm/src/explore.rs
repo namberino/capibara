@@ -136,6 +136,8 @@ struct Recovery<'a> {
     /// register they load. 32-bit position-independent code calls them to
     /// find its own address.
     pc_thunks: HashMap<u64, Option<Varnode>>,
+    /// The registers that a thunk may change. Empty on x86.
+    scratch: Vec<Varnode>,
 }
 
 impl<'a> Recovery<'a> {
@@ -154,13 +156,18 @@ impl<'a> Recovery<'a> {
             .collect();
         let stack_pointer = language
             .registers
-            .by_name(match image.arch {
-                Arch::X86 => "ESP",
-                Arch::X86_64 => "RSP",
-            })
+            .by_name(image.arch.stack_pointer())
             .map(|register| register.varnode);
         let call_stack_change = convention.extrapop;
         let bases = RegisterBases::new(&language);
+        let scratch = match image.arch {
+            Arch::X86 | Arch::X86_64 => Vec::new(),
+            Arch::Aarch64 => ARM64_SCRATCH
+                .iter()
+                .filter_map(|name| language.registers.by_name(name))
+                .map(|register| register.varnode)
+                .collect(),
+        };
 
         let mut initial: BTreeMap<u64, BTreeSet<FunctionSource>> = BTreeMap::new();
         for entry in &image.entry_points {
@@ -228,6 +235,7 @@ impl<'a> Recovery<'a> {
             stack_pointer,
             call_stack_change,
             pc_thunks: HashMap::new(),
+            scratch,
         }
     }
 
@@ -331,32 +339,10 @@ impl<'a> Recovery<'a> {
             .collect();
         let data = self.data_ranges();
         let mut added = false;
-        // Constants that instructions copy or store, which is how code
-        // passes the address of a function.
-        let size = u32::from(self.image.arch.pointer_size());
-        let mut references = BTreeSet::new();
-        for address in &covered {
-            let Some(insn) = self.cache.get(address) else {
-                continue;
-            };
-            // A call stores its return address, which isn't a reference.
-            let call = matches!(insn.flow, Flow::Call(_) | Flow::IndirectCall);
-            let next = insn.instruction.next_address();
-            for op in &insn.instruction.ops {
-                let value = match op.opcode {
-                    Opcode::Copy => op.inputs.first(),
-                    Opcode::Store => op.inputs.get(2),
-                    _ => None,
-                };
-                if let Some(value) = value
-                    && value.size == size
-                    && self.language.is_constant(value)
-                    && !(call && value.offset == next)
-                {
-                    references.insert(value.offset);
-                }
-            }
-        }
+        let references = match self.image.arch {
+            Arch::X86 | Arch::X86_64 => self.copied_constants(&covered),
+            Arch::Aarch64 => self.computed_addresses(&covered),
+        };
         for target in references {
             if covered.contains(&target)
                 || in_ranges(&data, target, target.saturating_add(1))
@@ -393,6 +379,96 @@ impl<'a> Recovery<'a> {
             added = true;
         }
         added
+    }
+
+    /// Returns the pointer-sized constants that instructions copy or store.
+    fn copied_constants(&self, covered: &HashSet<u64>) -> BTreeSet<u64> {
+        // Constants that instructions copy or store, which is how code
+        // passes the address of a function.
+        let size = u32::from(self.image.arch.pointer_size());
+        let mut references = BTreeSet::new();
+        for address in covered {
+            let Some(insn) = self.cache.get(address) else {
+                continue;
+            };
+            // A call stores its return address, which isn't a reference.
+            let call = matches!(insn.flow, Flow::Call(_) | Flow::IndirectCall);
+            let next = insn.instruction.next_address();
+            for op in &insn.instruction.ops {
+                let value = match op.opcode {
+                    Opcode::Copy => op.inputs.first(),
+                    Opcode::Store => op.inputs.get(2),
+                    _ => None,
+                };
+                if let Some(value) = value
+                    && value.size == size
+                    && self.language.is_constant(value)
+                    && !(call && value.offset == next)
+                {
+                    references.insert(value.offset);
+                }
+            }
+        }
+        references
+    }
+
+    /// Returns the addresses that ARM64 code computes, with adr, or with
+    /// adrp and an addition. The constants of other instructions are pieces
+    /// of numbers, and in a library, which starts at address 0, those often
+    /// look like the address of code.
+    fn computed_addresses(&self, covered: &HashSet<u64>) -> BTreeSet<u64> {
+        let mut sites: Vec<u64> = covered.iter().copied().collect();
+        sites.sort_unstable();
+        let mut references = BTreeSet::new();
+        // The registers that hold a page address from adrp, by number.
+        // shortcut: only follows straight code, which is where compilers
+        // keep the pair. Use `constants` if they start to split it.
+        let mut pages: HashMap<u32, (Varnode, u64)> = HashMap::new();
+        let mut expected = None;
+        for site in sites {
+            if expected != Some(site) {
+                pages.clear();
+            }
+            expected = None;
+            let mut bytes = [0u8; 4];
+            let Some(insn) = self.cache.get(&site) else {
+                continue;
+            };
+            if !self.image.read(site, &mut bytes) {
+                continue;
+            }
+            if matches!(insn.flow, Flow::FallThrough | Flow::Branch(_)) {
+                expected = Some(insn.instruction.next_address());
+            }
+            let word = u32::from_le_bytes(bytes);
+            let ops = &insn.instruction.ops;
+            // add xd, xn, #offset
+            if word & 0xffc0_0000 == 0x9100_0000
+                && let Some((_, page)) = pages.get(&(word >> 5 & 31))
+            {
+                references.insert(page.wrapping_add(u64::from(word >> 10 & 0xfff)));
+            }
+            pages.retain(|_, (register, _)| {
+                !ops.iter().filter_map(|op| op.output).any(|output| {
+                    output.space == register.space && output.offset == register.offset
+                })
+            });
+            let copied = ops
+                .iter()
+                .filter(|op| op.opcode == Opcode::Copy)
+                .find_map(|op| Some((op.output?, *op.inputs.first()?)))
+                .filter(|(_, value)| self.language.is_constant(value));
+            match (word & 0x9f00_0000, copied) {
+                (0x1000_0000, Some((_, address))) => {
+                    references.insert(address.offset);
+                }
+                (0x9000_0000, Some((register, page))) => {
+                    pages.insert(word & 31, (register, page.offset));
+                }
+                _ => {}
+            }
+        }
+        references
     }
 
     /// Returns true if the function at `entry` has no start of its own, or
@@ -543,6 +619,11 @@ impl<'a> Recovery<'a> {
         covered.sort_unstable();
         let mut candidates = Vec::new();
         for section in &self.image.code_sections {
+            // The stub at the start of an ARM64 procedure linkage table, which
+            // only the dynamic linker uses, starts like a function.
+            if self.image.arch == Arch::Aarch64 && section.name == ".plt" {
+                continue;
+            }
             let data = self.image.code_bytes(section);
             let end = section.address.saturating_add(data.len() as u64);
             // Walk the covered ranges that overlap the section.
@@ -799,9 +880,14 @@ impl<'a> Recovery<'a> {
             // 32-bit code, which compilers don't emit but padding and the
             // ends of strings hold, so a guess that reaches them is data.
             // Stopping there keeps from exploring data that runs on for
-            // thousands of instructions.
-            let mut bytes = [0xffu8; 2];
-            if draft.guess && self.image.read(address, &mut bytes) && bytes == [0, 0] {
+            // thousands of instructions. On ARM64, four zero bytes are an
+            // undefined instruction, but common ones start with two.
+            let mut bytes = [0xffu8; 4];
+            let zeros = match self.image.arch {
+                Arch::X86 | Arch::X86_64 => &mut bytes[..2],
+                Arch::Aarch64 => &mut bytes[..],
+            };
+            if draft.guess && self.image.read(address, zeros) && zeros.iter().all(|&b| b == 0) {
                 draft.invalid.insert(address);
                 return;
             }
@@ -928,7 +1014,7 @@ impl<'a> Recovery<'a> {
     /// `entry` leaves the function: the target is a known function, starts
     /// with an `endbr` instruction, which marks the targets of calls and
     /// indirect jumps in code built for Control-flow Enforcement Technology,
-    /// or lies before the function's entry.
+    /// or its ARM64 counterparts, or lies before the function's entry.
     fn is_tail_call(&self, target: u64, entry: u64) -> bool {
         if self.fragments.contains(&target) {
             return false;
@@ -943,7 +1029,16 @@ impl<'a> Recovery<'a> {
             return true;
         }
         let mut bytes = [0u8; 4];
-        self.image.read(target, &mut bytes) && matches!(bytes, [0xf3, 0x0f, 0x1e, 0xfa | 0xfb])
+        self.image.read(target, &mut bytes)
+            && match self.image.arch {
+                Arch::X86 | Arch::X86_64 => matches!(bytes, [0xf3, 0x0f, 0x1e, 0xfa | 0xfb]),
+                // bti c, bti jc, paciasp, and pacibsp. bti j marks only the
+                // targets of jumps.
+                Arch::Aarch64 => matches!(
+                    bytes,
+                    [0x5f | 0xdf, 0x24, 0x03, 0xd5] | [0x3f | 0x7f, 0x23, 0x03, 0xd5]
+                ),
+            }
     }
 
     /// Returns true if exception-handling data describes a range of code
@@ -1250,15 +1345,7 @@ impl<'a> Recovery<'a> {
                 .filter_map(|op| op.output.as_ref())
                 .any(overlaps);
             if writes {
-                // Run the instruction alone and read the register.
-                let mut evaluator =
-                    Evaluator::new(&self.language, &self.bases, self.effects.clone());
-                evaluator.run(
-                    &insn.instruction.ops,
-                    insn.instruction.address,
-                    insn.instruction.length,
-                );
-                let constant = evaluator.read(register).constant()?;
+                let constant = self.constant_after(draft, address, register)?;
                 if value.is_some_and(|known| known != constant) {
                     return None;
                 }
@@ -1281,6 +1368,33 @@ impl<'a> Recovery<'a> {
             }
         }
         value
+    }
+
+    /// Returns the constant that `register` holds after the instruction at
+    /// `address`, which sets it.
+    fn constant_after(&self, draft: &Draft, address: u64, register: &Varnode) -> Option<u64> {
+        // One x86 instruction sets an address. ARM64 takes two, so follow
+        // the only path to the second one.
+        let mut path = vec![address];
+        while self.image.arch == Arch::Aarch64 && path.len() < MAX_PATH {
+            match draft.predecessors.get(path.last()?).map(Vec::as_slice) {
+                Some(&[only]) if !path.contains(&only) => path.push(only),
+                _ => break,
+            }
+        }
+        let mut evaluator = Evaluator::new(&self.language, &self.bases, self.effects.clone());
+        for &step in path.iter().rev() {
+            let insn = self.cache.get(&step)?;
+            evaluator.run(
+                &insn.instruction.ops,
+                insn.instruction.address,
+                insn.instruction.length,
+            );
+            if step != address && matches!(insn.flow, Flow::Call(_) | Flow::IndirectCall) {
+                evaluator.clobber();
+            }
+        }
+        evaluator.read(register).constant()
     }
 
     /// Resolves the target of an indirect call.
@@ -1670,7 +1784,7 @@ impl<'a> Recovery<'a> {
             used.extend(draft.instructions.iter().copied());
             let blocks = build_blocks(draft, &self.cache);
             let name = self.name(entry);
-            let thunk = thunk_target(draft, &self.cache);
+            let thunk = thunk_target(draft, &self.cache, &self.scratch);
             let mut calls = draft.calls.clone();
             calls.sort_by_key(|call| (call.address, call.tail));
             let mut unresolved = draft.unresolved_jumps.clone();
@@ -1702,8 +1816,20 @@ impl<'a> Recovery<'a> {
             .into_iter()
             .filter(|(address, _)| used.contains(address))
             .collect();
+        let assembly = match self.image.arch {
+            Arch::X86 | Arch::X86_64 => BTreeMap::new(),
+            Arch::Aarch64 => used
+                .iter()
+                .filter_map(|&address| {
+                    let bytes = self.image.bytes_from(address)?;
+                    let text = self.lifter.disassemble(address, bytes).ok()?;
+                    Some((address, text))
+                })
+                .collect(),
+        };
         Program {
             instructions,
+            assembly,
             functions,
             partial: self.partial,
             rounds: self.rounds,
@@ -1769,10 +1895,22 @@ fn add(value: Rc<Expr>, amount: u64, size: u8) -> Rc<Expr> {
     }
 }
 
+/// The registers that ARM64 code between a call and its target may change,
+/// and the flags that Sleigh computes for every addition, which only
+/// instructions that set the real flags keep.
+const ARM64_SCRATCH: [&str; 6] = ["x16", "x17", "tmpNG", "tmpZR", "tmpCY", "tmpOV"];
+
 /// Returns where a function goes if all it does is jump elsewhere, possibly
-/// after an `endbr` instruction.
-fn thunk_target(draft: &Draft, cache: &BTreeMap<u64, Insn>) -> Option<CallTarget> {
-    if draft.instructions.len() > 2 {
+/// after an `endbr` instruction, or on ARM64, after loading the target into
+/// one of the `scratch` registers.
+fn thunk_target(
+    draft: &Draft,
+    cache: &BTreeMap<u64, Insn>,
+    scratch: &[Varnode],
+) -> Option<CallTarget> {
+    // An entry of an ARM64 procedure linkage table has four instructions,
+    // and a fifth in code built for branch target identification.
+    if draft.instructions.len() > if scratch.is_empty() { 2 } else { 5 } {
         return None;
     }
     let tail = draft.calls.iter().find(|call| call.tail)?;
@@ -1780,7 +1918,18 @@ fn thunk_target(draft: &Draft, cache: &BTreeMap<u64, Insn>) -> Option<CallTarget
     let quiet = draft.instructions.iter().all(|address| {
         *address == tail.address
             || cache.get(address).is_some_and(|insn| {
-                insn.instruction.ops.is_empty() && insn.flow == Flow::FallThrough
+                insn.flow == Flow::FallThrough
+                    && insn.instruction.ops.iter().all(|op| {
+                        op.opcode != Opcode::Store
+                            && op.opcode != Opcode::CallOther
+                            && op.output.is_some_and(|output| {
+                                scratch.iter().any(|register| {
+                                    // Temporaries are in another space, and
+                                    // the last write is to a register.
+                                    register == &output || register.space != output.space
+                                })
+                            })
+                    })
             })
     });
     quiet.then_some(tail.target)

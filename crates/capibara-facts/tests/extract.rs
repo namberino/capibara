@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use capibara_disasm::{Options, recover};
 use capibara_facts::{Facts, Metadata, Term, extract, read_snapshot, schema, write_snapshot};
 use capibara_ir::Lifter;
-use capibara_loader::{Arch, Image, load, load_raw};
+use capibara_loader::{Arch, Format, Image, load, load_raw};
 use capibara_sleigh::{Language, Sleigh};
 
 fn facts_of(name: &str) -> Facts {
@@ -221,4 +221,171 @@ fn extracts_exports_and_library_structure() {
     // The thunks for imports are functions that only jump.
     assert!(facts.relation("thunk").count() >= 2);
     assert!(strings(&facts, "call_api", 2).contains("MessageBeep"));
+}
+
+/// Returns the integers at argument 2 of the facts of a predicate in the
+/// function with a name.
+fn numbers_in(facts: &Facts, predicate: &str, name: &str) -> BTreeSet<u64> {
+    let entries = sites_with(facts, "function_name", 1, &Term::str(name));
+    facts
+        .relation(predicate)
+        .filter(|terms| {
+            function_of(facts, terms[0].as_int().unwrap())
+                .iter()
+                .any(|function| entries.contains(function))
+        })
+        .filter_map(|terms| terms.last().unwrap().as_int())
+        .collect()
+}
+
+#[test]
+fn extracts_arm64_features() {
+    capibara_testdata::require!();
+    for name in ["features-elf-aarch64", "library-elf-aarch64.so"] {
+        let facts = facts_of(name);
+        let architecture = strings(&facts, "file", 2);
+        assert_eq!(architecture, BTreeSet::from(["aarch64".into()]), "{name}");
+        // Constants that take several instructions are one number each, with
+        // no facts for their parts.
+        let numbers = |function: &str| numbers_in(&facts, "operand_number", function);
+        assert_eq!(
+            numbers("wide_constant"),
+            BTreeSet::from([0x0123_4567_89ab_cdef]),
+            "{name}"
+        );
+        assert_eq!(
+            numbers("interleaved"),
+            BTreeSet::from([0x6745_2301, 0x98ba_dcfe]),
+            "{name}"
+        );
+        for number in [0x811c_9dc5, 0x0100_0193] {
+            assert!(
+                numbers("hash_name").contains(&number),
+                "{name}: {number:#x}"
+            );
+        }
+        // A field, and no offsets from the stack pointer.
+        assert_eq!(
+            numbers_in(&facts, "operand_offset", "thread_guard"),
+            BTreeSet::from([0x28]),
+            "{name}"
+        );
+        assert!(
+            numbers_in(&facts, "operand_offset", "fibonacci").is_empty(),
+            "{name}"
+        );
+        assert_eq!(
+            strings(&facts, "syscall", 1),
+            BTreeSet::from(["exit".into(), "write".into()]),
+            "{name}"
+        );
+        let in_function = |characteristic: &str, function: &str| {
+            let entry = sites_with(&facts, "function_name", 1, &Term::str(function));
+            sites_with(&facts, "insn_characteristic", 1, &Term::str(characteristic))
+                .iter()
+                .any(|&site| function_of(&facts, site) == entry)
+        };
+        assert!(in_function("nzxor", "xor_decode"), "{name}");
+        assert!(!in_function("nzxor", "fibonacci"), "{name}");
+        assert!(
+            in_function("indirect_call", "call_through_pointer"),
+            "{name}"
+        );
+        assert!(facts.relation("loop").count() >= 2, "{name}");
+        assert_eq!(
+            strings(&facts, "block_characteristic", 1),
+            BTreeSet::from(["stack_string".into(), "tight_loop".into()]),
+            "{name}"
+        );
+        // Every instruction of every function has a mnemonic.
+        let sites: BTreeSet<u64> = facts
+            .relation("in_function")
+            .map(|terms| terms[0].as_int().unwrap())
+            .collect();
+        let named: BTreeSet<u64> = facts
+            .relation("insn")
+            .map(|terms| terms[0].as_int().unwrap())
+            .collect();
+        assert_eq!(sites, named, "{name}");
+    }
+    let facts = facts_of("library-elf-aarch64.so");
+    assert_eq!(
+        strings(&facts, "call_api", 2),
+        BTreeSet::from(["puts".into(), "system".into()])
+    );
+    let referenced = strings(&facts, "string", 1);
+    for text in ["hello from ARM64", "/system/bin/sh"] {
+        assert!(referenced.contains(text), "{referenced:?}");
+    }
+}
+
+#[test]
+fn arm64_constants_follow_the_code() {
+    let words: [u32; 12] = [
+        0xd282_4680, // 1000: mov x0, #0x1234
+        0x1280_0001, // 1004: mov w1, #-1
+        0xf2aa_cf00, // 1008: movk x0, #0x5678, lsl #16
+        0x9100_03e2, // 100c: mov x2, sp
+        0xd100_83ff, // 1010: sub sp, sp, #0x20
+        0x3100_041f, // 1014: cmn w0, #1
+        0x5282_4683, // 1018: mov w3, #0x1234
+        0xb900_1043, // 101c: str w3, [x2, #0x10]
+        0x72aa_cf03, // 1020: movk w3, #0x5678, lsl #16
+        0x9280_0064, // 1024: mov x4, #-4
+        0x5290_0005, // 1028: mov w5, #0x8000
+        0xd65f_03c0, // 102c: ret
+    ];
+    let code: Vec<u8> = words.iter().flat_map(|word| word.to_le_bytes()).collect();
+    let image = load_raw(&code, Arch::Aarch64, 0x1000);
+    let facts = facts_of_image(&code, &image);
+    let numbers: BTreeSet<(u64, u64)> = facts
+        .relation("operand_number")
+        .map(|terms| (terms[0].as_int().unwrap(), terms[2].as_int().unwrap()))
+        .collect();
+    assert_eq!(
+        numbers,
+        BTreeSet::from([
+            (0x1004, 0xffff_ffff),
+            (0x1008, 0x5678_1234),
+            // The comparison is with -1.
+            (0x1014, 0xffff_ffff),
+            // The store uses the first part before movk extends it.
+            (0x1018, 0x1234),
+            (0x1020, 0x5678_1234),
+            (0x1024, 0xffff_fffc),
+            (0x1024, 0xffff_ffff_ffff_fffc),
+            (0x1028, 0x8000),
+        ])
+    );
+}
+
+#[test]
+fn arm64_facts_look_past_blocks_and_adjustments() {
+    let words: [u32; 7] = [
+        0xd280_1ba8, // 1000: mov x8, #221
+        0xd400_0001, // 1004: svc #0
+        0xb100_101f, // 1008: cmn x0, #4
+        0x54ff_ffc0, // 100c: b.eq 1004
+        0x9400_0001, // 1010: bl 1014
+        0xa8c3_7bfd, // 1014: ldp x29, x30, [sp], #48
+        0xd65f_03c0, // 1018: ret
+    ];
+    let code: Vec<u8> = words.iter().flat_map(|word| word.to_le_bytes()).collect();
+    let mut image = load_raw(&code, Arch::Aarch64, 0x1000);
+    image.format = Format::Elf;
+    let facts = facts_of_image(&code, &image);
+    // The number is set before the loop that repeats the system call.
+    assert_eq!(
+        sites_with(&facts, "syscall", 1, &Term::from("execve")),
+        [0x1004]
+    );
+    assert_eq!(
+        sites_with(&facts, "insn_characteristic", 1, &Term::from("call_next")),
+        [0x1010]
+    );
+    let numbers: BTreeSet<u64> = facts
+        .relation("operand_number")
+        .map(|terms| terms[0].as_int().unwrap())
+        .collect();
+    assert!(!numbers.contains(&0x1014), "{numbers:x?}");
 }

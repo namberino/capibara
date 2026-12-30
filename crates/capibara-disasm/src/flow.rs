@@ -61,6 +61,11 @@ pub fn classify(instruction: &Instruction, language: &LanguageInfo) -> Flow {
                 interrupt = Some(op.inputs.get(1).map_or(u64::MAX, |number| number.offset));
             }
             Some("invalidInstructionException") => return Flow::Stop,
+            // brk, udf, and hlt on ARM64. Compilers end code that can't be
+            // reached with them.
+            Some("SoftwareBreakpoint" | "UndefinedInstructionException" | "HaltBreakPoint") => {
+                return Flow::Stop;
+            }
             _ => {}
         }
     }

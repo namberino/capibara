@@ -220,6 +220,7 @@ fn arch_name(arch: Arch) -> &'static str {
     match arch {
         Arch::X86 => "x86",
         Arch::X86_64 => "x86_64",
+        Arch::Aarch64 => "aarch64",
     }
 }
 

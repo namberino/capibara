@@ -250,6 +250,8 @@ fn reports_follow_the_published_schema() {
         "verdicts-elf-x86_64",
         "opaque-elf-x86_64",
         "mba-pe-x86_64.exe",
+        "features-elf-aarch64",
+        "opaque-elf-aarch64",
     ] {
         for profile in ["fast", "default"] {
             let mut arguments = packs.to_vec();
@@ -331,7 +333,7 @@ fn the_schema_command_prints_the_published_schemas() {
     assert_eq!(printed, report_schema());
 
     let facts: Value = serde_json::from_str(&run(&["schema", "facts", "--json"])).unwrap();
-    assert_eq!(facts["version"], "1.0.0");
+    assert_eq!(facts["version"], "1.1.0");
     let predicates = facts["predicates"].as_array().unwrap();
     let call_api = predicates
         .iter()
@@ -373,7 +375,7 @@ fn the_schema_command_prints_the_published_schemas() {
         assert_eq!(distinct.len(), arguments.len(), "{predicate}");
     }
     let text = run(&["schema", "facts"]);
-    assert!(text.starts_with("Fact schema  1.0.0\n"), "{text}");
+    assert!(text.starts_with("Fact schema  1.1.0\n"), "{text}");
     assert!(
         text.contains("call_api(site: int, library: string, name: string)"),
         "{text}"

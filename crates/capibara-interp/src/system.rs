@@ -262,7 +262,7 @@ impl System {
         // pointers into the model never look like parts of strings.
         let candidates: &[u64] = match image.arch {
             Arch::X86 => &[0x1800_0000, 0x0800_0000, 0x8800_0000, 0x9800_0000],
-            Arch::X86_64 => &[0x7ff0_0000_0000, 0x5ff0_0000_0000, 0x3ff0_0000_0000],
+            Arch::X86_64 | Arch::Aarch64 => &[0x7ff0_0000_0000, 0x5ff0_0000_0000, 0x3ff0_0000_0000],
         };
         let free = |start: u64| {
             let end = start + AREA_SIZE;
@@ -702,7 +702,8 @@ impl System {
                 }
             }
             _ => {
-                // The thread block that FS on x86-64 and GS on x86 point to:
+                // The thread block that FS on x86-64, GS on x86, and
+                // tpidr_el0 on ARM64 point to:
                 // a pointer to itself, and a stack protector value.
                 let thread = area + TEB;
                 put_pointer(&mut bytes, at(TEB), thread, pointer);

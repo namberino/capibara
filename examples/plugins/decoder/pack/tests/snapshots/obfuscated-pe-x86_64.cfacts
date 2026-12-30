@@ -1,6 +1,6 @@
 # Capibara fact snapshot
 # capibara: 0.1.0
-# schema: 1.0.0
+# schema: 1.1.0
 # sha256: 377f3aefda18449b6310bdf2bcc02b75dfbf961c39b30cfff69cfe4b399a55b7
 arg(0x140001197, 0, 0x4375ad5daecbdd4a).
 arg(0x1400011e6, 0, 0x4cd312f210eb30c3).

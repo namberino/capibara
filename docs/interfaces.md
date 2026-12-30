@@ -8,7 +8,7 @@ This document describes Capibara's interfaces: the library crate that every inte
 - The command writes text for people and JSON for scripts. Text has colors that always mean the same thing, and names from an analyzed file can't control the terminal. `capibara help` explains the commands, the report, and each metric.
 - The fact cache keeps the facts of analyzed files on disk, keyed by everything that can change them. For python3, a query that extracts its 4.7 million facts takes 40 seconds, and the next query, which reads them from the cache, takes about 2.
 - `capibara query` answers a query in the rule language about a file: `capibara query sample.exe 'call_api(S, _, "VirtualAlloc"), arg(S, 3, P), const(P, 0x40)'` prints each site where the program asks for memory that can be written and executed.
-- The fact schema and the report schema are at version 1.0. The report has a published JSON Schema, and the schemas of query results and explanations are published next to it. `capibara schema` prints them.
+- The fact schema and the report schema are at version 1.1. The report has a published JSON Schema, and the schemas of query results and explanations are published next to it. `capibara schema` prints them.
 - `capibara mcp` serves six tools over MCP to language-model agents: analyze, query, explain, and listings of functions, rules, and the fact schema. It serves clients of protocol revision 2026-07-28 and of the older revisions, back to 2024-11-05, and adds no dependencies and no language-model code.
 - A Python script that uses only the standard library runs Capibara and reads its report by the published schema, and a test runs it.
 
@@ -139,13 +139,13 @@ The text form writes values as the rule language does. The columns line up on a 
 
 ## Schemas
 
-### Fact schema 1.0
+### Fact schema 1.1
 
 Adding a predicate, a source, or a value of an argument that names a kind, such as a new kind of edge, is a minor change. Changing the meaning or the arguments of a predicate, or removing one, is a major change. Extraction that finds more or fewer facts of a predicate doesn't change the version. The starter pack needs schema `^1.0`.
 
 `capibara schema facts` prints the schema: its sources, its predicates with their arguments and types, and the derived predicates with the comments that describe them in `schema/derived.rules`. `--json` writes the same as JSON. Agents need this list to write queries, so the MCP server offers it as a tool.
 
-### Report schema 1.0
+### Report schema 1.1
 
 `schema/report.schema.json` is a JSON Schema, of the 2020-12 draft, that describes every field of the report, and `capibara schema report` prints it. The report is structured so that scripts read it without parsing text:
 
@@ -155,7 +155,7 @@ Adding a predicate, a source, or a value of an argument that names a kind, such 
 
 A minor version of the report may add fields, and values to lists that the schema describes as open, such as formats, architectures, and kinds of packing signs. The schema lists closed sets of values, such as verdicts and scopes, as enumerations, and describes open ones in words, so that a reader that validates with schema 1.0 accepts reports of version 1.1. Readers should ignore fields that they don't know.
 
-A test validates the reports of five files with the fast and default profiles, of shellcode, and of a file analyzed without packs. Its validator implements the parts of JSON Schema that the schema uses, and it is stricter than the schema: an object may not have a property that the schema doesn't describe, so every field of the report is documented. The test also checks that the reports give every property a value, except two that need a .NET assembly or a pack with signatures, and another test checks that the validator finds five kinds of planted errors. The `jsonschema` package for Python, version 4.19.2, validated the same reports during development.
+A test validates the reports of seven files with the fast and default profiles, of shellcode, and of a file analyzed without packs. Its validator implements the parts of JSON Schema that the schema uses, and it is stricter than the schema: an object may not have a property that the schema doesn't describe, so every field of the report is documented. The test also checks that the reports give every property a value, except two that need a .NET assembly or a pack with signatures, and another test checks that the validator finds five kinds of planted errors. The `jsonschema` package for Python, version 4.19.2, validated the same reports during development.
 
 ### Query and explanation schemas
 

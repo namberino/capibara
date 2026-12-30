@@ -641,6 +641,8 @@ enum RawArch {
     /// 64-bit x86.
     #[value(name = "x86_64")]
     X86_64,
+    /// 64-bit ARM.
+    Aarch64,
 }
 
 fn parse_address(text: &str) -> Result<u64, String> {

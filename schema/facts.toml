@@ -21,7 +21,7 @@
 # pass. Rules can restrict an atom of a schema predicate to some sources,
 # as in call_api(S, _, "VirtualAlloc") from api_hashing.
 
-version = "1.0.0"
+version = "1.1.0"
 
 # Sources.
 
@@ -62,7 +62,7 @@ description = "Code recovery after normalization, for facts that the other sourc
 [[predicate]]
 name = "file"
 arguments = ["sha256: string", "format: string", "arch: string"]
-description = "The file being analyzed. Format is pe, elf, or raw. Arch is x86 or x86_64."
+description = "The file being analyzed. Format is pe, elf, or raw. Arch is x86, x86_64, or aarch64."
 
 [[predicate]]
 name = "os"
@@ -211,7 +211,7 @@ description = "An instruction belongs to a function."
 [[predicate]]
 name = "insn"
 arguments = ["site: int", "mnemonic: string"]
-description = "An instruction and its mnemonic, in lowercase and without prefixes, as Intel syntax writes it."
+description = "An instruction and its mnemonic, in lowercase and without prefixes, as Intel syntax writes it, or as ARM's syntax does for ARM64."
 
 [[predicate]]
 name = "insn_prefix"
@@ -221,7 +221,7 @@ description = "A prefix of an instruction: rep, repe, repne, or lock."
 [[predicate]]
 name = "operand_number"
 arguments = ["site: int", "index: int", "number: int"]
-description = "An immediate operand, at operand index from 0, with the value that the instruction uses, as an unsigned number of the operand's size. A negative immediate that the instruction sign-extends to 64 bits is also a number at 32 bits, as Windows headers write constants such as HKEY_LOCAL_MACHINE (0x80000002). Immediates of add or sub with the stack pointer and immediates that are addresses in the image aren't numbers. The displacement of the source of lea is also a number, at the size of the destination, unless it's an address in the image."
+description = "An immediate operand, at operand index from 0, with the value that the instruction uses, as an unsigned number of the operand's size. A negative immediate that the instruction sign-extends to 64 bits is also a number at 32 bits, as Windows headers write constants such as HKEY_LOCAL_MACHINE (0x80000002). Immediates of add or sub with the stack pointer and immediates that are addresses in the image aren't numbers. The displacement of the source of lea is also a number, at the size of the destination, unless it's an address in the image. ARM64 code builds a constant wider than 16 bits with several instructions, such as mov and movk. The last of them has the whole constant as its number, and the parts aren't numbers."
 
 [[predicate]]
 name = "operand_offset"
@@ -231,7 +231,7 @@ description = "The displacement of a memory operand with a base or index registe
 [[predicate]]
 name = "reference"
 arguments = ["site: int", "address: int"]
-description = "An instruction refers to an address in the image: a memory operand at a fixed or RIP-relative address, or an immediate operand that is an address in the image. Normalization adds references to the strings it recovers, from the call that the function holding a string makes next, or from the call to the function that decoded it."
+description = "An instruction refers to an address in the image: a memory operand at a fixed or RIP-relative address, or an immediate operand that is an address in the image. On ARM64, it's the instruction that completes the address, such as the add after an adrp. Normalization adds references to the strings it recovers, from the call that the function holding a string makes next, or from the call to the function that decoded it."
 
 [[predicate]]
 name = "call"
@@ -276,7 +276,7 @@ description = "A property of an instruction: nzxor for an exclusive or of differ
 [[predicate]]
 name = "block_characteristic"
 arguments = ["block: int", "name: string"]
-description = "A property of a block: tight_loop for a block that jumps to itself, and stack_string for a block that writes at least eight printable characters to the stack with immediate operands."
+description = "A property of a block: tight_loop for a block that jumps to itself, and stack_string for a block that writes at least eight printable characters to the stack with immediate operands, or on ARM64 from registers that hold constants."
 
 # Data flow. Values are the nodes of a data flow graph that summarizes each
 # function: its parameters, the arguments and results of its calls, the

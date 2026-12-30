@@ -1,6 +1,6 @@
 # Capibara fact snapshot
 # capibara: 0.1.0
-# schema: 1.0.0
+# schema: 1.1.0
 # sha256: 7608c37a35fcf01c8a8fe53b21bd2b034c5aa103f1d54f71a7bafbebfdc1c061
 address_taken(0x401000).
 arg(0x4011b0, 0, 0x65addbaa922c55a8).
@@ -377,7 +377,6 @@ flow(0x6d927060002797e, 0x109641115cbe37d1).
 flow(0x929e24c548f9676, 0x8c8d5c534f771f3).
 flow(0x110db908230d70a7, 0x543e549b12b7b71).
 flow(0x112a5f9436b9fa52, 0x36fcc833efb3375).
-flow(0x1527b72b81a73f55, 0x63c4c06c75243313).
 flow(0x17b8b7dc1a4cf940, 0x1d43e0ab9ee3f71a).
 flow(0x17b8b7dc1a4cf940, 0x4fd0ef15038dbdc8).
 flow(0x1ab29235333d35fa, 0x36fcc833efb3375).
@@ -418,7 +417,6 @@ flow(0x61aad7684b051a56, 0x8c8d5c534f771f3).
 flow(0x65addbaa922c55a8, 0x3878d6f8104e53eb).
 flow(0x65addbaa922c55a8, 0x5e5772dd0a629c93).
 flow(0x6b2db6bc2e6575f4, 0x8c8d5c534f771f3).
-flow(0x6da8ac47781cb335, 0x63c4c06c75243313).
 flow(0x6e3a6308b79b1dd9, 0x36fcc833efb3375).
 flow(0x74357ac53b2cba45, 0x36fcc833efb3375).
 flow(0x768b387ebf95f450, 0x6cce1e7362da55fd).
@@ -2048,8 +2046,6 @@ param(0x401430, 3, 0x3a2bcc84417a7e35).
 param(0x401430, 4, 0x61aad7684b051a56).
 param(0x401430, 5, 0x929e24c548f9676).
 param(0x401460, 2, 0x3cb68c74c9b3f68d).
-param(0x401470, 2, 0x6da8ac47781cb335).
-param(0x401470, 3, 0x1527b72b81a73f55).
 param(0x401490, 0, 0x45a24bc92bfbbc4).
 param(0x4014b0, 0, 0x776b0c8ee32b9e94).
 param(0x4014b0, 1, 0x1eea1772ecb61ab4).
@@ -2118,7 +2114,6 @@ return_flow(0x40157b, 0x2b0c52218058b430, 0xf7ed04471253dec).
 return_flow(0x401648, 0x6f77e5df5ec8f338, 0x110db908230d70a7).
 return_flow(0x40165e, 0x8c8d5c534f771f3, 0x55ce00506a06bcbc).
 return_flow(0x401665, 0x32d2a099c6bb766b, 0x3b867dc23718713f).
-return_flow(0x40166d, 0x63c4c06c75243313, 0x53df08d8aeee9883).
 return_flow(0x40169c, 0x3c85367bf34816b3, 0x3fa2f121c0637a25).
 return_value(0x401000, 0x37d5cb01de9a3431).
 return_value(0x401010, 0x68c7ead48d02f0d9).
@@ -2139,7 +2134,6 @@ return_value(0x401240, 0x2b0c52218058b430).
 return_value(0x4013f0, 0x6f77e5df5ec8f338).
 return_value(0x401430, 0x8c8d5c534f771f3).
 return_value(0x401460, 0x32d2a099c6bb766b).
-return_value(0x401470, 0x63c4c06c75243313).
 return_value(0x4014b0, 0x3c85367bf34816b3).
 section(".bss", 0x4030a0, 0x4030e0, "rw-", 0).
 section(".data", 0x403000, 0x403088, "rw-", 3605).
@@ -2185,7 +2179,6 @@ value(0x11d233cc22ad94dd, 0x401120).
 value(0x139b66fc7196dd8d, 0x401180).
 value(0x143352a5ffa354ab, 0x4014d0).
 value(0x14c148ce36a33081, 0x4014d0).
-value(0x1527b72b81a73f55, 0x401470).
 value(0x17b8b7dc1a4cf940, 0x4014d0).
 value(0x1ab29235333d35fa, 0x401190).
 value(0x1b8f4dd77f693330, 0x401120).
@@ -2271,7 +2264,6 @@ value(0x5e5772dd0a629c93, 0x401190).
 value(0x5ea3138aed56bbc1, 0x4010a0).
 value(0x5f0ad0c930475286, 0x401010).
 value(0x61aad7684b051a56, 0x401430).
-value(0x63c4c06c75243313, 0x401470).
 value(0x65addbaa922c55a8, 0x401190).
 value(0x66cce3622d6c9756, 0x4014d0).
 value(0x6746ca13179d170f, 0x401360).
@@ -2279,7 +2271,6 @@ value(0x68c7ead48d02f0d9, 0x401010).
 value(0x6b2db6bc2e6575f4, 0x401430).
 value(0x6c40f59b1b6755d4, 0x4014d0).
 value(0x6cce1e7362da55fd, 0x401160).
-value(0x6da8ac47781cb335, 0x401470).
 value(0x6e3a4285a92b5597, 0x4014d0).
 value(0x6e3a6308b79b1dd9, 0x401190).
 value(0x6f77e5df5ec8f338, 0x4013f0).

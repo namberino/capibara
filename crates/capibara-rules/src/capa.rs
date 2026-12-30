@@ -1318,6 +1318,7 @@ impl Translator<'_> {
                 let arch = match arch.as_str() {
                     "i386" => "x86",
                     "amd64" => "x86_64",
+                    "aarch64" => "aarch64",
                     "any" => return always(),
                     other => return self.never(format!("the architecture {other}")),
                 };

@@ -30,9 +30,10 @@ impl Translators {
 }
 
 thread_local! {
-    static TRANSLATORS: RefCell<[Translators; 2]> = RefCell::new([
+    static TRANSLATORS: RefCell<[Translators; 3]> = RefCell::new([
         Translators::new(Language::X86),
         Translators::new(Language::X86_64),
+        Translators::new(Language::AARCH64),
     ]);
 }
 
@@ -66,8 +67,8 @@ fuzz_target!(|data: &[u8]| {
         return;
     }
     let (control, bytes) = data.split_at(9);
-    let mode = usize::from(control[0] & 1);
-    let max = usize::from(control[0] >> 1) % 8;
+    let mode = usize::from(control[0] & 3) % 3;
+    let max = usize::from(control[0] >> 2) % 8;
     let mut raw = [0u8; 8];
     raw.copy_from_slice(&control[1..9]);
     // Keep most addresses in a small window, so that inputs often reuse

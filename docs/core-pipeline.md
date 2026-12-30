@@ -6,7 +6,7 @@ This document describes the core of Capibara's pipeline, from loading a file to 
 
 - `capibara analyze` loads a PE or ELF file, recovers its code, extracts facts, runs the rules of the installed rule packs, and writes a report as text or JSON.
 - Code recovery finds functions, jump tables, and the code that only exception data points to. Against the symbols of unstripped programs, it finds every function and 97.8 to 98.3 percent of the instructions. Against Ghidra 12.2, it finds 97.3 to 99.2 percent of Ghidra's functions.
-- Fact schema 1.0 has 60 predicates and 17 derived predicates. Fact snapshots are text in the syntax of the rule language.
+- Fact schema 1.1 has 60 predicates and 17 derived predicates. Fact snapshots are text in the syntax of the rule language.
 - Capibara has its own Datalog engine. The candidates, Nemo and Scallop, need the nightly Rust toolchain and aren't published as libraries on crates.io.
 - Rule packs install from Git repositories or directories, with a lock file, and their tests run against fact snapshots. A pack can be added and tested without rebuilding Capibara.
 - `capibara pack import-capa` translates capa rules into a pack, and lists every rule it can't translate with the reason. Of the 1,056 rules in capa's repository, 961 translate and compile without warnings; 94 of the others need .NET features.
@@ -108,16 +108,26 @@ Each function converts to SSA form over registers. Overlapping registers, such a
 
 On 32-bit Windows, most functions remove their own arguments, so the stack change of a call depends on the callee. The call model gives each call the change of its callee when it's known: from the prototype of an import, called directly or through a thunk, or from the `ret N` instructions of a function in the file when they all remove the same number of bytes. The value analysis uses the prototypes of imports called through their slots too. In the 32-bit `python313.dll`, 47,214 of 78,376 calls get an exact change; most of the others go through function pointers.
 
+### ARM64
+
+Three things about ARM64 code need work that x86 code doesn't:
+
+- **Constants and addresses take several instructions.** `mov` and `movk` build a wide number in parts, and `adrp` and `add` build an address, often with other instructions between them or with the `adrp` outside a loop. No operand holds the result, so Capibara follows the constants in registers through each function, and gives the instruction that completes a value the `operand_number` or `reference` fact.
+- **Instructions choose a value and then write it.** The p-code of `csel` branches over one of two copies and then writes the register, where the x86 `cmov` skips the write itself. SSA form merges the values where the branch lands.
+- **There is no remainder instruction.** Compilers write `x % n` as `x - (x / n) * n`. The abstract interpreter and the solver treat that form as a remainder if `n` is a constant other than zero.
+
+The loader applies the packed relative relocations (RELR) that Android's tools make, with either set of tags, so tables that the dynamic linker fills resolve like others. It doesn't read Android's older packed relocations (APS2), and the report warns about files that have them.
+
 ## Platform data
 
 | Data | Source | Size |
 |---|---|---|
-| Calling conventions | Ghidra's compiler specifications, read at run time | x86 and x86-64, Windows and Linux |
+| Calling conventions | Ghidra's compiler specifications, read at run time | x86 and x86-64, Windows and Linux; ARM64, Linux |
 | Function prototypes for Windows | Microsoft's Win32 metadata, through `marlersoft/win32json` | 17,081 functions in 339 libraries |
 | Function prototypes for Linux | The headers of the musl C library | 1,457 functions |
 | Functions that never return | Ghidra's lists, with Capibara's additions | |
 | Names of functions imported by ordinal | Capibara's list | Common Windows libraries |
-| Linux system call names | Ghidra's tables | x86 and x86-64 |
+| Linux system call names | Ghidra's tables; for ARM64, the headers of the musl C library | x86, x86-64, and ARM64 |
 
 A prototype gives each parameter's name and type, the return type, and the calling convention, and with the compiler specification, where each argument is passed and how much a call changes the stack. Types are integers of each size, pointers, strings that the function reads, and structures passed by value with their size. `scripts/generate-prototypes.py` makes the data files from checkouts of both projects, which are under the MIT license.
 
@@ -125,7 +135,7 @@ The Win32 metadata has no calling conventions, so the script marks as cdecl the 
 
 ## Facts
 
-Fact schema 1.0, in `schema/facts.toml`, has 60 predicates about the file, its functions and blocks, its instructions, its calls, its data, its data flow, and the branches that analyses decide. `schema/derived.rules` defines 17 derived predicates, such as `within`, `flows`, and `reaches`, in the rule language. Analysis of python3 gives about 4.7 million facts, normalization included. [data-flow-and-verdicts.md](data-flow-and-verdicts.md) describes the facts of data flow, and [formal-metrics.md](formal-metrics.md) those of branches.
+Fact schema 1.1, in `schema/facts.toml`, has 60 predicates about the file, its functions and blocks, its instructions, its calls, its data, its data flow, and the branches that analyses decide. `schema/derived.rules` defines 17 derived predicates, such as `within`, `flows`, and `reaches`, in the rule language. Analysis of python3 gives about 4.7 million facts, normalization included. [data-flow-and-verdicts.md](data-flow-and-verdicts.md) describes the facts of data flow, and [formal-metrics.md](formal-metrics.md) those of branches.
 
 Two conventions follow capa's feature extraction, because capa's rules rely on them: an immediate from 1 to 0xffff that `add` adds to a register is also an offset, since it usually steps a pointer to a field, and the displacement of `lea` is also a number unless it's an address.
 
@@ -214,7 +224,7 @@ On benign files, the matches agree with what the programs do. The test programs 
 
 ## Reports
 
-The report contains the sample, including the address that Capibara loaded it at, how the analysis ran, the capabilities with their locations, verdicts, and evidence, the features that normalization revealed, the metrics, and warnings. Addresses are hexadecimal strings, because JSON numbers lose precision above 2^53. The report doesn't depend on time, so the same input, rules, and version give the same report, which a test checks. [interfaces.md](interfaces.md#report-schema-10) describes the report schema, and the README shows an example.
+The report contains the sample, including the address that Capibara loaded it at, how the analysis ran, the capabilities with their locations, verdicts, and evidence, the features that normalization revealed, the metrics, and warnings. Addresses are hexadecimal strings, because JSON numbers lose precision above 2^53. The report doesn't depend on time, so the same input, rules, and version give the same report, which a test checks. [interfaces.md](interfaces.md#report-schema-11) describes the report schema, and the README shows an example.
 
 ## Classical metrics
 
@@ -224,7 +234,7 @@ The report contains the sample, including the address that Capibara loaded it at
 | Cyclomatic complexity | One more than the number of decisions in a function, where a block with n successors makes n - 1 decisions. This equals edges minus blocks plus two for functions with one exit, and stays right for functions that leave from several blocks. |
 | Indirection | The share of calls that are indirect, and the share of indirect jumps that recovery couldn't resolve. |
 | Imports per KiB | Imports relative to the size of the code. |
-| Anti-disassembly | Instructions that overlap other instructions, and instructions that iced-x86 decodes differently from Sleigh, which are encodings that compilers don't emit. |
+| Anti-disassembly | Instructions that overlap other instructions, and instructions that iced-x86 decodes differently from Sleigh, which are encodings that compilers don't emit. ARM64 has only the first, because iced-x86 doesn't decode it. |
 | Flattening | For each loop, the share of its blocks that jump back to the header, directly or through a block that only jumps to the header. A dispatcher loop from control-flow flattening scores close to 1. |
 
 The flattening score uses loops rather than immediate dominators, and counts blocks that reach the header through a block that only jumps there, because compilers often route the jumps back to a dispatcher through one shared block. A dispatcher built by hand scores above 0.5 and an ordinary loop below 0.3, and the test corpus has no overlapping instructions or decoder disagreements.

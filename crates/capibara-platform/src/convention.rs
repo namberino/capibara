@@ -168,12 +168,14 @@ impl CompilerSpec {
 }
 
 macro_rules! cspec {
-    ($name:literal) => {
+    ($processor:literal, $name:literal) => {
         (
             $name,
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../../third_party/ghidra/Ghidra/Processors/x86/data/languages/",
+                "/../../third_party/ghidra/Ghidra/Processors/",
+                $processor,
+                "/data/languages/",
                 $name,
                 ".cspec"
             )),
@@ -182,11 +184,12 @@ macro_rules! cspec {
 }
 
 /// The embedded specifications.
-const SOURCES: [(&str, &str); 4] = [
-    cspec!("x86win"),
-    cspec!("x86gcc"),
-    cspec!("x86-64-win"),
-    cspec!("x86-64-gcc"),
+const SOURCES: [(&str, &str); 5] = [
+    cspec!("x86", "x86win"),
+    cspec!("x86", "x86gcc"),
+    cspec!("x86", "x86-64-win"),
+    cspec!("x86", "x86-64-gcc"),
+    cspec!("AARCH64", "AARCH64"),
 ];
 
 /// Returns the compiler specification for files of a format and
@@ -205,6 +208,7 @@ pub fn compiler_spec(arch: Arch, format: Format) -> &'static CompilerSpec {
         (Arch::X86, _) => "x86gcc",
         (Arch::X86_64, Format::Pe) => "x86-64-win",
         (Arch::X86_64, _) => "x86-64-gcc",
+        (Arch::Aarch64, _) => "AARCH64",
     };
     specs
         .iter()
@@ -290,6 +294,8 @@ fn parse_entries(node: roxmltree::Node<'_, '_>) -> Result<Vec<ParamEntry>, Strin
     let mut group = 0;
     for element in node.children().filter(|node| node.is_element()) {
         match element.tag_name().name() {
+            // The address of a large returned value, which isn't a parameter.
+            "pentry" if element.attribute("storage") == Some("hiddenret") => {}
             "pentry" => {
                 entries.push(parse_entry(element, group)?);
                 group += 1;
@@ -326,7 +332,7 @@ fn parse_entry(node: roxmltree::Node<'_, '_>, group: usize) -> Result<ParamEntry
     } else {
         return Err("parameter entry without a location".into());
     };
-    let class = match node.attribute("metatype") {
+    let class = match node.attribute("metatype").or(node.attribute("storage")) {
         Some("float") => ValueClass::Float,
         _ => ValueClass::General,
     };
@@ -404,6 +410,21 @@ mod tests {
         assert_eq!(convention.general_argument(5, 8), register("R9"));
         assert_eq!(convention.general_argument(6, 8), Location::Stack(8));
         assert_eq!(convention.general_argument(7, 8), Location::Stack(16));
+    }
+
+    #[test]
+    fn arm64_passes_eight_arguments_in_registers() {
+        let convention = compiler_spec(Arch::Aarch64, Format::Elf).default_convention();
+        assert_eq!(convention.general_argument(0, 8), register("x0"));
+        assert_eq!(convention.general_argument(7, 8), register("x7"));
+        assert_eq!(convention.general_argument(8, 8), Location::Stack(0));
+        assert_eq!(convention.general_argument(9, 8), Location::Stack(8));
+        assert_eq!(
+            convention.assign(&[(ValueClass::Float, 8), (ValueClass::General, 4)]),
+            [register("q0"), register("x0")]
+        );
+        // Calls push nothing.
+        assert_eq!(convention.stack_change(0), 0);
     }
 
     #[test]

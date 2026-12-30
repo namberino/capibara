@@ -14,7 +14,7 @@ use capibara_metrics::{
 use serde::{Deserialize, Serialize};
 
 /// The version of the report schema.
-pub const SCHEMA_VERSION: &str = "1.0.0";
+pub const SCHEMA_VERSION: &str = "1.1.0";
 
 /// The published JSON Schema of the JSON report, which describes every
 /// field.

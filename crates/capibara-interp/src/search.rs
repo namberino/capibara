@@ -185,10 +185,7 @@ impl<'a> Context<'a> {
 
     /// The name of the stack pointer register.
     pub fn stack_register(&self) -> &'static str {
-        match self.image.arch.pointer_size() {
-            4 => "ESP",
-            _ => "RSP",
-        }
+        self.image.arch.stack_pointer()
     }
 
     /// Returns call chains from roots to a function, shortest first,

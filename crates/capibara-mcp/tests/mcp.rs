@@ -197,7 +197,7 @@ fn serves_modern_clients() {
     );
 
     let schema = &answer(&messages, 7)["result"]["structuredContent"];
-    assert_eq!(schema["version"], "1.0.0");
+    assert_eq!(schema["version"], "1.1.0");
 
     // A summary leaves out the lists of branches, but not their totals.
     let summary = &answer(&messages, 9)["result"]["structuredContent"]["metrics"]["branches"];
@@ -210,7 +210,7 @@ fn serves_modern_clients() {
     );
 
     let report = &answer(&messages, 8)["result"]["structuredContent"];
-    assert_eq!(report["schema_version"], "1.0.0");
+    assert_eq!(report["schema_version"], "1.1.0");
     assert_eq!(report["analysis"]["profile"], "fast");
     assert!(
         report["capabilities"]

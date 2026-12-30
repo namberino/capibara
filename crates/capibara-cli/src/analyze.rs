@@ -36,6 +36,7 @@ pub(crate) fn raw_options(options: RawOptions) -> Option<Raw> {
         arch: match arch {
             RawArch::X86 => Arch::X86,
             RawArch::X86_64 => Arch::X86_64,
+            RawArch::Aarch64 => Arch::Aarch64,
         },
         base: options.base,
         os: match options.os {

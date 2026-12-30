@@ -122,6 +122,7 @@ fn verdicts_follow_the_conditions_on_the_code() {
     for name in [
         "verdicts-elf-x86_64",
         "verdicts-elf-i386",
+        "verdicts-elf-aarch64",
         "verdicts-pe-x86_64.exe",
         "verdicts-pe-i386.exe",
     ] {

@@ -5,7 +5,7 @@ This document describes how Capibara lifts machine code with Ghidra's Sleigh lib
 ## Summary
 
 - Capibara builds Ghidra 12.2's C++ Sleigh library with the `lifting-bits/sleigh` CMake project, from sources vendored under `third_party/`. The build never touches the network.
-- The x86 and x86-64 specifications are compiled at build time and embedded in the executable. They load from memory, so nothing is written to disk at run time.
+- The x86, x86-64, and ARM64 specifications are compiled at build time and embedded in the executable. They load from memory, so nothing is written to disk at run time.
 - A small C++ shim and a `cxx` bridge expose lifting and disassembly to Rust. The shim catches every exception and never calls back into Rust.
 - The shim reuses Sleigh's instruction cache when stale entries can't be reached, which makes lifting one instruction per call about 45 times faster than discarding the cache on every call.
 - A differential harness compares Sleigh with the iced-x86 decoder on real code and on generated instructions. On 579 million instructions of real code, the decoders disagree on about 0.01%, and every class of disagreement has a written cause.
@@ -17,8 +17,8 @@ This document describes how Capibara lifts machine code with Ghidra's Sleigh lib
 The `capibara-sleigh` build script does four things:
 
 1. It configures the vendored `lifting-bits/sleigh` CMake project. `FETCHCONTENT_SOURCE_DIR_GHIDRASOURCE` points at `third_party/ghidra`, and `FETCHCONTENT_FULLY_DISCONNECTED` makes CMake fail instead of downloading. Only the library and the Sleigh compiler are built.
-2. It compiles `x86.slaspec` and `x86-64.slaspec` with the Sleigh compiler from the same build. Each takes under a second.
-3. It reads the language definitions (`x86.ldefs`) and processor specifications (`x86.pspec`, `x86-64.pspec`) and generates a Rust table with the program counter, the default context values, and the compiled specification bytes.
+2. It compiles `x86.slaspec`, `x86-64.slaspec`, and `AARCH64.slaspec` with the Sleigh compiler from the same build.
+3. It reads the language definitions (`x86.ldefs`, `AARCH64.ldefs`) and processor specifications (`x86.pspec`, `x86-64.pspec`, `AARCH64.pspec`) and generates a Rust table with the program counter, the default context values, and the compiled specification bytes.
 4. It compiles the C++ shim and the `cxx` bridge, and links everything with the zlib that `libz-sys` builds.
 
 CMake doesn't apply patches to a source directory given through `FETCHCONTENT_SOURCE_DIR_GHIDRASOURCE`, so `scripts/vendor-sleigh.sh` applies the ten stable patches from `lifting-bits/sleigh` before it copies the Ghidra sources. See [third_party/README.md](../third_party/README.md).
@@ -29,7 +29,7 @@ A clean debug build of `capibara-sleigh` takes about 33 seconds on a 10-core mac
 
 Ghidra's library has no public function that loads a specification from memory. Its `Sleigh::initialize` reads a file path from a document, but it calls the protected `SleighBase::decode` to do the work. The shim subclasses `Sleigh`, feeds the embedded bytes to `decode` through an input stream, and then calls `initialize` with an empty document, which only creates the caches. Loading the x86-64 specification takes about 50 milliseconds.
 
-The compressed specifications add about 920 KB to the executable. The release `capibara` binary is about 66 MB, or 55 MB without its symbols. Most of that is compiled code, including Z3 and the WebAssembly runtime, which are linked statically.
+The compressed specifications add about 1.4 MB to the executable. The release `capibara` binary is about 66 MB, or 55 MB without its symbols. Most of that is compiled code, including Z3 and the WebAssembly runtime, which are linked statically.
 
 ## The bridge
 
@@ -83,7 +83,7 @@ These names are stable within a specification version, so facts name them, as in
 
 x86 processors reject instructions longer than 15 bytes, but Sleigh's x86 specification accepts any number of prefixes. Sleigh copies 16 bytes of each instruction into a buffer, and `ParserContext::getInstructionBytes` checks only where a field starts against that buffer, not where it ends. A field that starts near the end of the buffer reads past it, into other members of the parser object. The fuzzer found an 18-byte instruction whose displacement changed from run to run because of this.
 
-The shim therefore rejects any instruction longer than the language's limit, which is 15 bytes for x86, and never accepts more than the 16 bytes that Sleigh buffers.
+The shim therefore rejects any instruction longer than the language's limit, which is 15 bytes for x86 and 4 for ARM64, and never accepts more than the 16 bytes that Sleigh buffers.
 
 ### Caching
 

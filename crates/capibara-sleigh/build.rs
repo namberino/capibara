@@ -32,6 +32,7 @@ use std::process::Command;
 const LANGUAGES: &[(&str, &str, u8)] = &[
     ("x86", "x86:LE:32:default", 15),
     ("x86", "x86:LE:64:default", 15),
+    ("AARCH64", "AARCH64:LE:64:v8A", 4),
 ];
 
 fn main() {

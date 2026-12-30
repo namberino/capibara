@@ -25,6 +25,11 @@ static unsigned int ticks(void) {
   long result;
 #ifdef __x86_64__
   __asm__ volatile("syscall" : "=a"(result) : "a"(39) : "rcx", "r11", "memory");
+#elif defined(__aarch64__)
+  register long number __asm__("x8") = 172;
+  register long value __asm__("x0");
+  __asm__ volatile("svc #0" : "=r"(value) : "r"(number) : "memory");
+  result = value;
 #else
   __asm__ volatile("int $0x80" : "=a"(result) : "a"(20) : "memory");
 #endif
@@ -79,6 +84,10 @@ NOINLINE void finish(int code) {
   ExitProcess((unsigned int)code);
 #elif defined(__x86_64__)
   __asm__ volatile("syscall" : : "a"(60), "D"(code) : "rcx", "r11", "memory");
+#elif defined(__aarch64__)
+  register long number __asm__("x8") = 93;
+  register long value __asm__("x0") = code;
+  __asm__ volatile("svc #0" : : "r"(number), "r"(value) : "memory");
 #else
   __asm__ volatile("int $0x80" : : "a"(1), "b"(code) : "memory");
 #endif

@@ -5,6 +5,7 @@
 //! them in a [`Facts`] set, and saves and reads them as snapshots. It also
 //! identifies library functions from symbols and signatures.
 
+mod aarch64;
 mod db;
 mod extract;
 mod signatures;

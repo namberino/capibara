@@ -3,7 +3,7 @@
 [![CI](https://github.com/namberino/capibara/actions/workflows/ci.yml/badge.svg)](https://github.com/namberino/capibara/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-Capibara finds what an executable file can do, such as downloading a file and running it, and measures how heavily its code is obfuscated. It reads PE and ELF files for x86 and x86-64, lifts their machine code with Ghidra's Sleigh, removes common obfuscation, and matches what remains against rules written in a Datalog language that anyone can write and share. It is inspired by Mandiant's capa.
+Capibara finds what an executable file can do, such as downloading a file and running it, and measures how heavily its code is obfuscated. It reads PE and ELF files for x86 and x86-64, and ELF files for ARM64, such as Android's native libraries, lifts their machine code with Ghidra's Sleigh, removes common obfuscation, and matches what remains against rules written in a Datalog language that anyone can write and share. It is inspired by Mandiant's capa.
 
 Capibara runs on its own, without a language model, and its output is designed for people, scripts, and language-model agents alike.
 

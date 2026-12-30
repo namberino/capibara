@@ -28,6 +28,8 @@ use capibara_disasm::{Function, Program};
 use capibara_loader::{Arch, Format, Image};
 use iced_x86::{Decoder, DecoderOptions};
 
+use crate::aarch64::Masks;
+
 /// Functions smaller than this, in bytes, get no signature by default, since
 /// small functions are too alike to tell apart.
 pub const DEFAULT_MIN_SIZE: u64 = 24;
@@ -126,6 +128,7 @@ pub fn parse_signatures(text: &str, file: &str) -> Result<Vec<Signature>, Signat
         let arch = match *arch {
             "x86" => Arch::X86,
             "x86_64" => Arch::X86_64,
+            "aarch64" => Arch::Aarch64,
             other => return Err(error(format!("unknown architecture {other}"))),
         };
         let size = size
@@ -166,6 +169,7 @@ pub fn write_signatures(signatures: &[Signature]) -> String {
             let arch = match signature.arch {
                 Arch::X86 => "x86",
                 Arch::X86_64 => "x86_64",
+                Arch::Aarch64 => "aarch64",
             };
             let _ = writeln!(
                 text,
@@ -182,7 +186,7 @@ pub fn write_signatures(signatures: &[Signature]) -> String {
 pub fn function_hash(image: &Image, program: &Program, function: &Function) -> Option<(u64, u64)> {
     let bitness = match image.arch {
         Arch::X86 => 32,
-        Arch::X86_64 => 64,
+        Arch::X86_64 | Arch::Aarch64 => 64,
     };
     let own: BTreeSet<u64> = function.instructions().collect();
     // Runs of code with no gap wider than alignment padding. Compilers
@@ -202,14 +206,27 @@ pub fn function_hash(image: &Image, program: &Program, function: &Function) -> O
             .map_or(1, |insn| u64::from(insn.instruction.length));
         end = Some(address + length);
     }
+    let same_run = |from: u64, to: u64| chunk_of.get(&from) == chunk_of.get(&to);
+    let mut masks = Masks::default();
     let mut hash = FNV_OFFSET;
     let mut size = 0u64;
+    let mut add = |bytes: &[u8]| {
+        for byte in bytes {
+            hash = (hash ^ u64::from(*byte)).wrapping_mul(FNV_PRIME);
+        }
+        size += bytes.len() as u64;
+    };
     for &address in &own {
         let insn = program.instructions.get(&address)?;
         let length = usize::from(insn.instruction.length);
         let mut bytes = vec![0u8; length];
         if !image.read(address, &mut bytes) {
             return None;
+        }
+        if image.arch == Arch::Aarch64 {
+            masks.apply(insn, &mut bytes, same_run)?;
+            add(&bytes);
+            continue;
         }
         let mut decoder = Decoder::with_ip(bitness, &bytes, address, DecoderOptions::NONE);
         let decoded = decoder.decode();
@@ -229,7 +246,7 @@ pub fn function_hash(image: &Image, program: &Program, function: &Function) -> O
         if offsets.has_immediate() {
             // iced-x86 gives the displacement of a branch as its immediate.
             let masked = if branch {
-                chunk_of.get(&decoded.near_branch_target()) != chunk_of.get(&address)
+                !same_run(address, decoded.near_branch_target())
             } else {
                 offsets.immediate_size() >= 4
                     && immediate_operand(&decoded)
@@ -246,10 +263,7 @@ pub fn function_hash(image: &Image, program: &Program, function: &Function) -> O
         {
             mask(offsets.displacement_offset(), offsets.displacement_size());
         }
-        for byte in &bytes {
-            hash = (hash ^ u64::from(*byte)).wrapping_mul(FNV_PRIME);
-        }
-        size += length as u64;
+        add(&bytes);
     }
     (size > 0).then_some((size, hash))
 }

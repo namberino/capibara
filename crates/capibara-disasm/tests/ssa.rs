@@ -454,3 +454,110 @@ fn calls_to_unknown_functions_get_changes_from_the_code_around_them() {
     });
     assert!(returns_known);
 }
+
+/// Returns the names of the registers whose values at the start of the
+/// function can reach a register at its end.
+fn sources(arch: Arch, code: &[u8], register: &str, candidates: &[&str]) -> Vec<String> {
+    let (_, _, ssa, _, sleigh) = ssa_of(arch, code);
+    let last = ssa.blocks[0]
+        .ops
+        .iter()
+        .rev()
+        .filter_map(|op| op.output)
+        .find(|&id| is_cell_of(&sleigh, &ssa, id, register))
+        .expect("a value for the register");
+    let mut found = Vec::new();
+    let mut work = vec![last];
+    while let Some(id) = work.pop() {
+        match ssa.value(id).definition {
+            Definition::Op { block, index } => {
+                let op = &ssa.blocks[block].ops[index];
+                work.extend(op.inputs.iter().filter_map(|input| match input {
+                    Operand::Value { id } => Some(*id),
+                    Operand::Constant { .. } => None,
+                }));
+            }
+            _ => found.extend(
+                candidates
+                    .iter()
+                    .filter(|name| is_cell_of(&sleigh, &ssa, id, name))
+                    .map(|name| name.to_string()),
+            ),
+        }
+    }
+    found.sort();
+    found.dedup();
+    found
+}
+
+#[test]
+fn conditional_parts_of_instructions_merge_where_they_end() {
+    let arm64 = |word: u32| [word.to_le_bytes(), 0xd65f_03c0u32.to_le_bytes()].concat();
+    let registers = ["x0", "x1", "x2"];
+    // csel x0, x1, x2, eq and csel w0, w1, w2, eq; ret. The write to X0
+    // comes after the part that the condition skips, so it always happens.
+    for word in [0x9a82_0020, 0x1a82_0020] {
+        assert_eq!(
+            sources(Arch::Aarch64, &arm64(word), "x0", &registers),
+            ["x1", "x2"],
+            "{word:x}"
+        );
+    }
+    // cmove rax, rcx; ret. The condition skips the write to RAX.
+    assert_eq!(
+        sources(
+            Arch::X86_64,
+            &[0x48, 0x0f, 0x44, 0xc1, 0xc3],
+            "RAX",
+            &["RAX", "RCX", "RDX"]
+        ),
+        ["RAX", "RCX"]
+    );
+}
+
+#[test]
+fn arm64_frame_pointers_point_into_the_stack() {
+    // sub sp, sp, #32; add x29, sp, #16; stur w0, [x29, #-4];
+    // ldur w1, [x29, #-4]; ret. The value comes back from the slot.
+    let words: [u32; 5] = [
+        0xd100_83ff,
+        0x9100_43fd,
+        0xb81f_c3a0,
+        0xb85f_c3a1,
+        0xd65f_03c0,
+    ];
+    let code: Vec<u8> = words.iter().flat_map(|word| word.to_le_bytes()).collect();
+    assert_eq!(sources(Arch::Aarch64, &code, "x1", &["x0", "x1"]), ["x0"]);
+}
+
+#[test]
+fn every_branch_within_an_instruction_keeps_its_values() {
+    // fccmp d1, d1, #0, gt; ret. If an operand isn't a number, the second
+    // of two branches ends the instruction with V set.
+    let code = [0x1e61_c420u32.to_le_bytes(), 0xd65f_03c0u32.to_le_bytes()].concat();
+    let (_, _, ssa, _, sleigh) = ssa_of(Arch::Aarch64, &code);
+    let last = ssa.blocks[0]
+        .ops
+        .iter()
+        .rev()
+        .filter_map(|op| op.output)
+        .find(|&id| is_cell_of(&sleigh, &ssa, id, "OV"))
+        .expect("a value for V");
+    let mut constants = Vec::new();
+    let mut work = vec![last];
+    while let Some(id) = work.pop() {
+        let Definition::Op { block, index } = ssa.value(id).definition else {
+            continue;
+        };
+        let op = &ssa.blocks[block].ops[index];
+        if matches!(op.opcode, Opcode::Copy | Opcode::MultiEqual) {
+            for input in &op.inputs {
+                match input {
+                    Operand::Value { id } => work.push(*id),
+                    Operand::Constant { value, .. } => constants.push(*value),
+                }
+            }
+        }
+    }
+    assert!(constants.contains(&1), "{constants:?}");
+}

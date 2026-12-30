@@ -1,7 +1,7 @@
 //! Facts about values of a function in SSA form that hold whatever they
 //! compute, which the abstract interpreter and slices share.
 
-use capibara_ir::{Opcode, Operand, Ssa};
+use capibara_ir::{Opcode, Operand, Ssa, SsaOp};
 
 /// The deepest comparison of two definitions for [`same_value`].
 const MAX_SAME_DEPTH: usize = 4;
@@ -126,4 +126,61 @@ pub(crate) fn extract(
         return Some(deeper);
     }
     Some(found)
+}
+
+/// Recognizes `x - (x / y) * y` in a subtraction of `product` from `x`,
+/// which is how ARM64 computes a remainder, because it has no instruction
+/// for one. Returns the opcode of the remainder and `y`. The identity holds
+/// only if `y` isn't zero.
+pub(crate) fn remainder(ssa: &Ssa, x: Operand, product: Operand) -> Option<(Opcode, Operand)> {
+    let product = whole(ssa, product)?;
+    let (Opcode::IntMult, [a, b]) = (product.opcode, product.inputs.as_slice()) else {
+        return None;
+    };
+    [(*a, *b), (*b, *a)].into_iter().find_map(|(quotient, y)| {
+        let mut quotient = whole(ssa, quotient)?;
+        // The division instructions skip the division if the divisor is
+        // zero, and the quotient merges with the zero that they return.
+        if quotient.opcode == Opcode::MultiEqual {
+            let address = quotient.address;
+            quotient = quotient
+                .inputs
+                .iter()
+                .filter_map(|input| whole(ssa, *input))
+                .find(|op| {
+                    op.address == address && matches!(op.opcode, Opcode::IntDiv | Opcode::IntSDiv)
+                })?;
+        }
+        let opcode = match quotient.opcode {
+            Opcode::IntDiv => Opcode::IntRem,
+            Opcode::IntSDiv => Opcode::IntSRem,
+            _ => return None,
+        };
+        let [dividend, divisor] = quotient.inputs.as_slice() else {
+            return None;
+        };
+        (same_value(ssa, *dividend, x, 0) && same_value(ssa, *divisor, y, 0)).then_some((opcode, y))
+    })
+}
+
+/// Returns the operation that computes an operand, looking through copies
+/// and through the zero extension that a write to half of a register makes.
+fn whole(ssa: &Ssa, mut operand: Operand) -> Option<&SsaOp> {
+    for _ in 0..MAX_SAME_DEPTH {
+        let Operand::Value { id } = through_copies(ssa, operand) else {
+            return None;
+        };
+        let op = ssa.definition(id)?;
+        let (Opcode::SubPiece, [inner, Operand::Constant { value: offset, .. }]) =
+            (op.opcode, op.inputs.as_slice())
+        else {
+            return Some(op);
+        };
+        let size = ssa.value(id).cell.size;
+        let Some(Extracted::Exact(found)) = extract(ssa, *inner, *offset, size, 0) else {
+            return Some(op);
+        };
+        operand = found;
+    }
+    None
 }

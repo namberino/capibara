@@ -228,11 +228,55 @@ fn damaged_elf_section_table_falls_back_to_segments() {
 }
 
 #[test]
+fn loads_arm64_programs() {
+    capibara_testdata::require!();
+    let mut data = corpus_file("features-elf-aarch64");
+    let image = load(&data).unwrap();
+    assert_eq!(image.arch, Arch::Aarch64);
+    assert_eq!(image.arch.pointer_size(), 8);
+    assert!(image.entry.is_some());
+    // The same file as big-endian code.
+    data[5] = 2;
+    assert!(load(&data).is_err());
+}
+
+#[test]
+fn reads_android_relocations() {
+    capibara_testdata::require!();
+    let image = load(&corpus_file("library-elf-aarch64.so")).unwrap();
+    // The table of code addresses in interpret has only packed relocations,
+    // under Android's own tags, and its slots are zero in the file. The
+    // image holds what the dynamic linker writes.
+    let table = image
+        .sections
+        .iter()
+        .find(|section| section.name == ".data.rel.ro")
+        .unwrap();
+    let steps: Vec<_> = image
+        .pointers
+        .iter()
+        .filter(|pointer| (table.address..table.address + table.size).contains(&pointer.slot))
+        .collect();
+    assert_eq!(steps.len(), 4, "{:x?}", image.pointers);
+    for step in steps {
+        assert_eq!(image.read_pointer(step.slot), Some(step.target));
+    }
+    let imports: Vec<String> = image
+        .imports
+        .iter()
+        .map(|import| format!("{:?}", import.name))
+        .collect();
+    for name in ["puts", "system"] {
+        assert!(imports.contains(&format!("Name({name:?})")), "{imports:?}");
+    }
+}
+
+#[test]
 fn rejects_unsupported_machines() {
     capibara_testdata::require!();
     let mut data = corpus_file("features-elf-x86_64");
-    // e_machine = EM_AARCH64.
-    data[0x12..0x14].copy_from_slice(&183u16.to_le_bytes());
+    // e_machine = EM_RISCV.
+    data[0x12..0x14].copy_from_slice(&243u16.to_le_bytes());
     assert!(matches!(load(&data), Err(LoadError::UnsupportedArch(_))));
 }
 
@@ -498,7 +542,7 @@ fn reads_pe_libraries() {
         let decorate = |name: &str, arguments: Option<u32>| match (image.arch, arguments) {
             (Arch::X86, Some(bytes)) => format!("_{name}@{bytes}"),
             (Arch::X86, None) => format!("_{name}"),
-            (Arch::X86_64, _) => name.to_string(),
+            (Arch::X86_64 | Arch::Aarch64, _) => name.to_string(),
         };
         assert!(
             image
@@ -649,4 +693,32 @@ fn reads_landing_pads_and_cold_parts() {
         .find(|start| start.address == image.entry.unwrap())
         .unwrap();
     assert!(!start.fragment && start.landing_pads.is_empty());
+}
+
+#[test]
+fn slots_that_a_resolver_fills_stay_unknown() {
+    capibara_testdata::require!();
+    let mut data = corpus_file("library-elf-x86_64-lld.so");
+    // Turn a relocation for an address in the file, type 8, into one whose
+    // address belongs to a function that returns the address to store.
+    let relative = load(&data).unwrap();
+    let (at, pointer) = relative
+        .pointers
+        .iter()
+        .find_map(|pointer| {
+            let entry = [pointer.slot.to_le_bytes(), 8u64.to_le_bytes()].concat();
+            let at = data.windows(16).position(|bytes| bytes == entry)?;
+            Some((at, *pointer))
+        })
+        .expect("a relative relocation");
+    assert_eq!(relative.read_pointer(pointer.slot), Some(pointer.target));
+    data[at + 8] = 37;
+    let resolved = load(&data).unwrap();
+    assert!(
+        resolved
+            .pointers
+            .iter()
+            .any(|known| (known.slot, known.target) == (pointer.slot, pointer.target))
+    );
+    assert_ne!(resolved.read_pointer(pointer.slot), Some(pointer.target));
 }

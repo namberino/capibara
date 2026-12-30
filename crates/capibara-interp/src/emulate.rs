@@ -202,7 +202,7 @@ struct SystemDriver<'s> {
 impl Driver<Numbers> for SystemDriver<'_> {
     fn initial_register(&mut self, domain: &mut Numbers, name: &str, size: u32) -> Concrete {
         let value = match name {
-            "FS_OFFSET" | "GS_OFFSET" => self.system.thread_block(),
+            "FS_OFFSET" | "GS_OFFSET" | "tpidr_el0" => self.system.thread_block(),
             _ if self.seed != 0 => {
                 // FNV-1a over the name, mixed with the seed.
                 let mut hash = 0xcbf2_9ce4_8422_2325u64 ^ self.seed;
@@ -314,7 +314,7 @@ impl<'a> Emulator<'a> {
     ) -> Emulator<'a> {
         let stack_top = match image.arch {
             Arch::X86 => [0x7ff0_0000u64, 0x5ff0_0000, 0x3ff0_0000],
-            Arch::X86_64 => [0x7fff_fff0_0000, 0x5fff_fff0_0000, 0x3fff_fff0_0000],
+            Arch::X86_64 | Arch::Aarch64 => [0x7fff_fff0_0000, 0x5fff_fff0_0000, 0x3fff_fff0_0000],
         }
         .into_iter()
         .find(|&top| {
@@ -394,16 +394,14 @@ impl<'a> Emulator<'a> {
     }
 
     fn stack_register(&self) -> &'static str {
-        match self.image.arch {
-            Arch::X86 => "ESP",
-            Arch::X86_64 => "RSP",
-        }
+        self.image.arch.stack_pointer()
     }
 
     fn result_register(&self) -> &'static str {
         match self.image.arch {
             Arch::X86 => "EAX",
             Arch::X86_64 => "RAX",
+            Arch::Aarch64 => "x0",
         }
     }
 
@@ -482,8 +480,8 @@ impl<'a> Emulator<'a> {
         }
     }
 
-    /// Prepares a run: the import slots filled, and a return address on
-    /// the stack that ends it. Returns the run, the return address, and
+    /// Prepares a run: the import slots filled, and a return address that
+    /// ends it. Returns the run, the return address, and
     /// the stack pointer.
     fn start(&mut self, entry: u64) -> (Run<'a>, u64, u64) {
         let mut run = Run {
@@ -511,12 +509,20 @@ impl<'a> Emulator<'a> {
             }
         }
         run.machine.take_stores();
-        // Push the return address that ends the emulation.
+        // Leave the return address that ends the emulation where a call
+        // leaves it.
         let stack = self.stack_top - 0x100;
         let ret = run.system.return_address();
         let value = run.domain.constant(u128::from(ret), pointer);
-        run.machine.store(&mut run.domain, stack, &value);
-        run.machine.take_stores();
+        match self.image.arch.link_register() {
+            Some(link) => {
+                run.machine.set_register(&mut run.domain, link, value);
+            }
+            None => {
+                run.machine.store(&mut run.domain, stack, &value);
+                run.machine.take_stores();
+            }
+        }
         let stack_value = run.domain.constant(u128::from(stack), pointer);
         run.machine
             .set_register(&mut run.domain, self.stack_register(), stack_value);
@@ -752,8 +758,7 @@ impl<'a> Emulator<'a> {
     }
 
     /// Returns argument `index` of a call to a library function, by the
-    /// platform's calling convention, when the stack pointer points to the
-    /// return address.
+    /// platform's calling convention, when the function starts.
     fn argument(&self, run: &mut Run, index: usize) -> u64 {
         let stack = self.read_register(run, self.stack_register());
         match (self.format, self.image.arch) {
@@ -766,6 +771,13 @@ impl<'a> Emulator<'a> {
                 _ => self.read_memory(run, stack + 8 + 8 * (index as u64 - 6), 8),
             },
             (_, Arch::X86) => self.read_memory(run, stack + 4 + 4 * index as u64, 4),
+            (_, Arch::Aarch64) => match index {
+                0..=7 => {
+                    let names = ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"];
+                    self.read_register(run, names[index])
+                }
+                _ => self.read_memory(run, stack + 8 * (index as u64 - 8), 8),
+            },
         }
     }
 
@@ -807,9 +819,15 @@ impl<'a> Emulator<'a> {
         }
         let pointer = self.pointer();
         let result = self.stub(run, &name);
-        let stack = self.read_register(run, self.stack_register());
-        let back = self.read_memory(run, stack, pointer);
+        let back = match self.image.arch.link_register() {
+            Some(link) => self.read_register(run, link),
+            None => {
+                let stack = self.read_register(run, self.stack_register());
+                self.read_memory(run, stack, pointer)
+            }
+        };
         let change = match (self.format, self.image.arch) {
+            (_, Arch::Aarch64) => 0,
             (Format::Pe, Arch::X86) => {
                 import_stack_change(self.image.arch, self.format, &library, &name)
                     .or_else(|| self.calls.stack_changes.get(&site).copied())

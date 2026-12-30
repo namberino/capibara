@@ -363,6 +363,7 @@ pub(crate) struct CallEffects {
 }
 
 /// Runs p-code with symbolic values.
+#[derive(Clone)]
 pub(crate) struct Evaluator<'a> {
     language: &'a LanguageInfo,
     register_space: Option<SpaceId>,
@@ -411,6 +412,16 @@ impl RegisterBases {
         }
         largest.retain(|_, (_, size)| *size <= 8);
         RegisterBases(largest)
+    }
+
+    /// Returns the whole pointer-sized register that a varnode is part of,
+    /// or `None` for flags, the program counter, and everything else.
+    pub(crate) fn general(&self, language: &LanguageInfo, varnode: &Varnode) -> Option<Varnode> {
+        let space = language.space_by_name("register")?.id;
+        let &(offset, size) = self.0.get(&varnode.offset)?;
+        let whole = Varnode::new(space, offset, size);
+        let counter = language.registers.by_name(&language.program_counter)?;
+        (varnode.space == space && size == 8 && counter.varnode != whole).then_some(whole)
     }
 }
 

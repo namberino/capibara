@@ -256,10 +256,12 @@ fn start_constraints(start: roxmltree::Node<'_, '_>) -> Result<Option<(After, us
 }
 
 macro_rules! patterns {
-    ($name:literal) => {
+    ($processor:literal, $name:literal) => {
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../third_party/ghidra/Ghidra/Processors/x86/data/patterns/",
+            "/../../third_party/ghidra/Ghidra/Processors/",
+            $processor,
+            "/data/patterns/",
             $name
         ))
     };
@@ -268,13 +270,14 @@ macro_rules! patterns {
 /// Returns the rules for files of a format and architecture, as Ghidra
 /// picks them: Windows patterns for PE files and GCC patterns otherwise.
 pub(crate) fn rules(arch: Arch, format: Format) -> &'static [Rule] {
-    static RULES: OnceLock<[Vec<Rule>; 4]> = OnceLock::new();
+    static RULES: OnceLock<[Vec<Rule>; 5]> = OnceLock::new();
     let rules = RULES.get_or_init(|| {
         [
-            patterns!("x86win_patterns.xml"),
-            patterns!("x86gcc_patterns.xml"),
-            patterns!("x86-64win_patterns.xml"),
-            patterns!("x86-64gcc_patterns.xml"),
+            patterns!("x86", "x86win_patterns.xml"),
+            patterns!("x86", "x86gcc_patterns.xml"),
+            patterns!("x86", "x86-64win_patterns.xml"),
+            patterns!("x86", "x86-64gcc_patterns.xml"),
+            patterns!("AARCH64", "AARCH64_LE_patterns.xml"),
         ]
         .map(|text| parse_rules(text).expect("embedded pattern file"))
     });
@@ -283,6 +286,7 @@ pub(crate) fn rules(arch: Arch, format: Format) -> &'static [Rule] {
         (Arch::X86, _) => &rules[1],
         (Arch::X86_64, Format::Pe) => &rules[2],
         (Arch::X86_64, _) => &rules[3],
+        (Arch::Aarch64, _) => &rules[4],
     }
 }
 
@@ -393,6 +397,7 @@ mod tests {
             (Arch::X86, Format::Elf),
             (Arch::X86_64, Format::Pe),
             (Arch::X86_64, Format::Elf),
+            (Arch::Aarch64, Format::Elf),
         ] {
             assert!(!rules(arch, format).is_empty());
         }

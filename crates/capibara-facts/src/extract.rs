@@ -3,13 +3,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use capibara_disasm::{
-    CallTarget, DataValue, EdgeKind, Flow, Function, FunctionSource, Program, ValueKind, data_flow,
+    CallTarget, DataValue, EdgeKind, Flow, Function, FunctionSource, Insn, Program, ValueKind,
+    data_flow,
 };
 use capibara_ir::{LanguageInfo, Opcode};
 use capibara_loader::{Arch, Format, Image, ImportName};
 use capibara_platform::{linux_syscall_name, ordinal_name};
 use iced_x86::{Decoder, DecoderOptions, Mnemonic, OpKind, Register};
 
+use crate::aarch64;
 use crate::db::Facts;
 use crate::signatures::{Signatures, identify};
 
@@ -25,7 +27,7 @@ const MAX_BYTES: usize = 128;
 const MAX_FILE_STRINGS: usize = 200_000;
 /// The printable bytes that a block must write to the stack to build a
 /// stack string.
-const STACK_STRING_BYTES: usize = 8;
+pub(crate) const STACK_STRING_BYTES: usize = 8;
 
 /// Extracts the facts of a file. `data` is the file's bytes, `image` the
 /// loaded file, `program` its recovered code, and `language` the lifter's
@@ -50,7 +52,14 @@ pub fn extract_with_signatures(
     for function in program.functions.values() {
         function_facts(&mut facts, image, program, function);
     }
-    instruction_facts(&mut facts, image, program, language, &mut references);
+    match image.arch {
+        Arch::X86 | Arch::X86_64 => {
+            instruction_facts(&mut facts, image, program, language, &mut references);
+        }
+        Arch::Aarch64 => {
+            aarch64::instruction_facts(&mut facts, image, program, language, &mut references);
+        }
+    }
     data_facts(&mut facts, image, program, &references);
     address_taken_facts(&mut facts, image, program, &references);
     for found in identify(image, program, signatures) {
@@ -147,6 +156,7 @@ fn arch_name(arch: Arch) -> &'static str {
     match arch {
         Arch::X86 => "x86",
         Arch::X86_64 => "x86_64",
+        Arch::Aarch64 => "aarch64",
     }
 }
 
@@ -498,6 +508,50 @@ fn sign_extended_number(instruction: &iced_x86::Instruction, operand: u32) -> Op
     (value >> 63 == 1).then_some(value & 0xffff_ffff)
 }
 
+/// Adds the names of the user operations of an instruction.
+pub(crate) fn user_operation_facts(facts: &mut Facts, language: &LanguageInfo, insn: &Insn) {
+    for op in &insn.instruction.ops {
+        if op.opcode == Opcode::CallOther
+            && let Some(name) = op
+                .inputs
+                .first()
+                .and_then(|index| language.user_ops.get(index.offset as usize))
+        {
+            let site = insn.instruction.address;
+            facts.add("callother", vec![site.into(), name.as_str().into()]);
+        }
+    }
+}
+
+/// Returns the sites of the indirect calls to imports.
+pub(crate) fn indirect_imports(program: &Program) -> BTreeSet<u64> {
+    program
+        .functions
+        .values()
+        .flat_map(|function| &function.calls)
+        .filter(|call| {
+            call.indirect && matches!(resolve_target(program, call.target), CallTarget::Import(_))
+        })
+        .map(|call| call.address)
+        .collect()
+}
+
+/// Returns true if a call or jump goes to another section, other than to
+/// reach an import.
+pub(crate) fn crosses_sections(image: &Image, program: &Program, site: u64, target: u64) -> bool {
+    let section = |address| {
+        image
+            .section_containing(address)
+            .map(|section| section.address)
+    };
+    let to_import = matches!(
+        resolve_target(program, CallTarget::Function(target)),
+        CallTarget::Import(_)
+    );
+    let (here, there) = (section(site), section(target));
+    here.is_some() && there.is_some() && here != there && !to_import
+}
+
 fn instruction_facts(
     facts: &mut Facts,
     image: &Image,
@@ -507,13 +561,13 @@ fn instruction_facts(
 ) {
     let bitness = match image.arch {
         Arch::X86 => 32,
-        Arch::X86_64 => 64,
+        Arch::X86_64 | Arch::Aarch64 => 64,
     };
     // The block of each instruction that starts or ends a function's flow,
     // for telling stack cookie checks from other exclusive ors.
     let mut edge_blocks: BTreeSet<u64> = BTreeSet::new();
     let mut block_of: BTreeMap<u64, u64> = BTreeMap::new();
-    let mut indirect_imports: BTreeSet<u64> = BTreeSet::new();
+    let indirect_imports = indirect_imports(program);
     for function in program.functions.values() {
         for block in &function.blocks {
             let last = *block.instructions.last().unwrap_or(&block.start);
@@ -528,29 +582,12 @@ fn instruction_facts(
                 block_of.entry(site).or_insert(block.start);
             }
         }
-        for call in &function.calls {
-            if call.indirect
-                && matches!(resolve_target(program, call.target), CallTarget::Import(_))
-            {
-                indirect_imports.insert(call.address);
-            }
-        }
     }
     let linux = image.format == Format::Elf;
     let mut stack_bytes: BTreeMap<u64, usize> = BTreeMap::new();
 
     for (&site, insn) in &program.instructions {
-        // Names of user operations.
-        for op in &insn.instruction.ops {
-            if op.opcode == Opcode::CallOther
-                && let Some(name) = op
-                    .inputs
-                    .first()
-                    .and_then(|index| language.user_ops.get(index.offset as usize))
-            {
-                facts.add("callother", vec![site.into(), name.as_str().into()]);
-            }
-        }
+        user_operation_facts(facts, language, insn);
         let Some(bytes) = image.bytes_from(site) else {
             continue;
         };
@@ -593,7 +630,9 @@ fn instruction_facts(
                     let no_registers = base == Register::None && index == Register::None;
                     let peb = match image.arch {
                         Arch::X86 => segment == Register::FS && displacement == 0x30,
-                        Arch::X86_64 => segment == Register::GS && displacement == 0x60,
+                        Arch::X86_64 | Arch::Aarch64 => {
+                            segment == Register::GS && displacement == 0x60
+                        }
                     };
                     if peb && no_registers {
                         facts.add(
@@ -746,17 +785,7 @@ fn instruction_facts(
         ) && matches!(decoded.mnemonic(), Mnemonic::Call | Mnemonic::Jmp)
         {
             let target = decoded.near_branch_target();
-            let here = image
-                .section_containing(site)
-                .map(|section| section.address);
-            let there = image
-                .section_containing(target)
-                .map(|section| section.address);
-            let to_import = matches!(
-                resolve_target(program, CallTarget::Function(target)),
-                CallTarget::Import(_)
-            );
-            if here.is_some() && there.is_some() && here != there && !to_import {
+            if crosses_sections(image, program, site, target) {
                 facts.add(
                     "insn_characteristic",
                     vec![site.into(), "cross_section_flow".into()],

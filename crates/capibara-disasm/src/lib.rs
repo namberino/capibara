@@ -19,6 +19,7 @@
 //! the data flow between the values that rules care about, such as the
 //! arguments and results of calls.
 
+mod constants;
 mod dataflow;
 mod explore;
 mod flow;
@@ -28,11 +29,13 @@ mod value;
 use std::collections::{BTreeMap, BTreeSet};
 
 use capibara_ir::{
-    CallModel, Dominators, Graph, Instruction, LanguageInfo, Loop, Ssa, build_ssa, find_loops,
+    CallModel, Disassembly, Dominators, Graph, Instruction, LanguageInfo, Loop, Ssa, build_ssa,
+    find_loops,
 };
-use capibara_loader::{Arch, EntryKind, Image, ImportName};
+use capibara_loader::{EntryKind, Image, ImportName};
 use serde::{Deserialize, Serialize};
 
+pub use constants::{Constants, constants};
 pub use dataflow::{DataFlow, DataValue, ValueKind, data_flow};
 pub use explore::recover;
 
@@ -53,10 +56,7 @@ pub fn call_model(image: &Image, language: &LanguageInfo) -> CallModel {
             .iter()
             .filter_map(|name| register(name))
             .collect(),
-        stack_pointer: register(match image.arch {
-            Arch::X86 => "ESP",
-            Arch::X86_64 => "RSP",
-        }),
+        stack_pointer: register(image.arch.stack_pointer()),
         stack_change: convention.extrapop,
         stack_changes: Default::default(),
         argument_registers: convention
@@ -361,6 +361,10 @@ impl Function {
 pub struct Program {
     /// The instructions of all functions, by address.
     pub instructions: BTreeMap<u64, Insn>,
+    /// The assembly text of the instructions, by address, on architectures
+    /// other than x86, where fact extraction needs it.
+    #[serde(default)]
+    pub assembly: BTreeMap<u64, Disassembly>,
     /// The functions, by entry address.
     pub functions: BTreeMap<u64, Function>,
     /// True if recovery ran out of budget.

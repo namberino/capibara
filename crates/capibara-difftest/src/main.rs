@@ -71,11 +71,15 @@ fn run() -> Result<bool> {
             skipped += 1;
             continue;
         };
-        loaded += 1;
         let sleigh = match image.arch {
             capibara_loader::Arch::X86 => &mut x86,
             capibara_loader::Arch::X86_64 => &mut x86_64,
+            capibara_loader::Arch::Aarch64 => {
+                skipped += 1;
+                continue;
+            }
         };
+        loaded += 1;
         compare_image(sleigh, &image, &mut report);
     }
     if args.random > 0 {

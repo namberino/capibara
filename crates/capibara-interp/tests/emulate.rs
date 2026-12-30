@@ -303,3 +303,130 @@ fn calls_functions_with_arguments() {
         assert_eq!(decrypted, [0x10 ^ 0x5a, 0x20 ^ 0x5b, 0x30 ^ 0x5c], "{name}");
     }
 }
+
+#[test]
+fn emulates_arm64() {
+    capibara_testdata::require!();
+    let limits = EmulationLimits::default();
+    let buffer = 0x5000_0000;
+    for name in ["features-elf-aarch64", "library-elf-aarch64.so"] {
+        let mut loaded = loaded(name);
+        let addresses: std::collections::HashMap<String, u64> = loaded
+            .image
+            .symbols
+            .iter()
+            .map(|symbol| (symbol.name.clone(), symbol.address))
+            .collect();
+        let language = loaded.sleigh.language().clone();
+        let mut emulator = Emulator::new(
+            &loaded.image,
+            &loaded.program,
+            &language,
+            &mut loaded.sleigh,
+            HashSet::new(),
+        );
+        let mut call = |function: &str, arguments: &[u64], memory: &[(u64, Vec<u8>)]| {
+            let outcome = emulator.call_function(addresses[function], arguments, memory, &limits);
+            assert_eq!(
+                outcome.emulation.end,
+                Some(End::Returned),
+                "{name}: {function}"
+            );
+            outcome
+        };
+        let hash = b"capibara".iter().fold(0x811c_9dc5u32, |hash, &byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        });
+        let text = vec![(buffer, b"capibara\0".to_vec())];
+        let wide = |value: Option<u64>| value.unwrap();
+        assert_eq!(
+            wide(call("wide_constant", &[5], &[]).result),
+            5 ^ 0x0123_4567_89ab_cdef
+        );
+        assert_eq!(
+            wide(call("interleaved", &[], &[]).result),
+            0x6745_2301 + 0x98ba_dcfe
+        );
+        assert_eq!(
+            wide(call("hash_name", &[buffer], &text).result) as u32,
+            hash
+        );
+        // Every call saves the return address in its own frame.
+        for (n, expected) in [(1, 1), (2, 1), (6, 8), (9, 34)] {
+            assert_eq!(
+                wide(call("fibonacci", &[n], &[]).result),
+                expected,
+                "{name}: {n}"
+            );
+        }
+        let value = 0x1357i32;
+        let expected = [
+            value + 3,
+            value * 5,
+            value - 7,
+            value ^ 11,
+            value << 2,
+            value / 13,
+            !value,
+            value % 17,
+            value | 0x4000,
+            value & 0xff,
+            value * value,
+            value >> 6,
+            1000 - value,
+            value + 0x12345,
+            value * 97,
+            value ^ (value >> 3),
+            -1,
+        ];
+        for (operation, expected) in expected.into_iter().enumerate() {
+            let outcome = call("dispatch", &[operation as u64, value as u64], &[]);
+            assert_eq!(
+                wide(outcome.result) as i32,
+                expected,
+                "{name}: operation {operation}"
+            );
+        }
+        // Increment, double, and invert, through the table of addresses.
+        let steps = vec![(buffer, vec![1, 2, 3, 2, 0])];
+        assert_eq!(
+            wide(call("interpret", &[buffer, 20], &steps).result) as i32,
+            !(21 * 2) * 2
+        );
+        let minimum = addresses["minimum"];
+        for (value, expected) in [(7u64, 8), (90, 43)] {
+            let outcome = call("call_through_pointer", &[minimum, value], &[]);
+            assert_eq!(wide(outcome.result) as u32, expected, "{name}");
+        }
+        // The thread block has a stack protector value.
+        assert_ne!(wide(call("thread_guard", &[], &[]).result), 0, "{name}");
+        let outcome = call(
+            "xor_decode",
+            &[buffer, 4, 0x42],
+            &[(buffer, b"ABCD".to_vec())],
+        );
+        let decoded: Vec<u8> = (0..4)
+            .map(|offset| outcome.written[&(buffer + offset)])
+            .collect();
+        assert_eq!(decoded, b"ABCD".map(|byte| byte ^ 0x42), "{name}");
+        let outcome = call("stack_text", &[], &[]);
+        let built: Vec<&str> = outcome
+            .emulation
+            .strings
+            .iter()
+            .map(|string| string.text.as_str())
+            .collect();
+        assert_eq!(built, ["/data/local/tmp"], "{name}");
+    }
+    // Calls and jumps to imports go through the procedure linkage table.
+    let mut library = loaded("library-elf-aarch64.so");
+    for (function, import) in [("announce", "puts"), ("run_shell", "system")] {
+        let emulation = emulate(&mut library, function);
+        assert_eq!(emulation.end, Some(End::Returned), "{function}");
+        assert_eq!(
+            calls(&emulation),
+            [(import.to_string(), FoundBy::Import)],
+            "{function}"
+        );
+    }
+}

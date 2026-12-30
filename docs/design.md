@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-30 |
-| Scope | PE and ELF files for x86 and x86-64 |
+| Scope | PE and ELF files for x86 and x86-64, and ELF files for ARM64 |
 
 ## Summary
 
@@ -36,13 +36,13 @@ capa works well on unobfuscated code, but its design limits it in the following 
 
 ### Scope of this document
 
-This document covers what Capibara does: static analysis of PE and ELF files for x86 and x86-64, with emulation of small code regions. [plan.md](plan.md) lists the processors and formats that it will support later. The design keeps code that is specific to a file format or a processor at the edges of the system, so that adding one doesn't change the core.
+This document covers what Capibara does: static analysis of PE and ELF files for x86 and x86-64, and of ELF files for ARM64, with emulation of small code regions. [plan.md](plan.md) lists the processors and formats that it will support later. The design keeps code that is specific to a file format or a processor at the edges of the system, so that adding one doesn't change the core.
 
 ## Goals and non-goals
 
 ### Goals
 
-- Detect capabilities in PE and ELF files for x86 and x86-64, with higher recall than capa on obfuscated samples and comparable or better precision on unobfuscated samples.
+- Detect capabilities in PE and ELF files for x86 and x86-64, and in ELF files for ARM64, with higher recall than capa on obfuscated samples and comparable or better precision on unobfuscated samples.
 - Match rules against data flow, calls across functions, loops, and reachability from entry points.
 - Remove common obfuscation before matching, and report which features each removal step revealed.
 - Measure obfuscation per function and per file, with metrics that each model a concrete kind of analysis.
@@ -375,7 +375,7 @@ The schema follows semantic versioning. Adding a predicate, a source, or a value
 
 Every fact carries a source tag that names the stage or pass that produced it: `original` for extraction from the file, the name of a normalization pass, or `recovery` for other facts of the code recovered after normalization. Rules can restrict an atom of a schema predicate to some sources, as in `call_api(S, _, "VirtualAlloc") from api_hashing`, and the metrics use the tags to compare the program before and after normalization. Strings and import slots that normalization recovers without an address in the image have synthetic addresses, from `0xfff0000000000000`.
 
-The following table lists the predicates of schema 1.0, which `schema/facts.toml` defines. `capibara schema facts` prints them with the meaning of each argument. Argument positions start at zero. Library names are stored in lowercase. A value points to a string when `const(Value, Address)` and `string(Address, Text, Encoding)` hold.
+The following table lists the predicates of schema 1.1, which `schema/facts.toml` defines. `capibara schema facts` prints them with the meaning of each argument. Argument positions start at zero. Library names are stored in lowercase. A value points to a string when `const(Value, Address)` and `string(Address, Text, Encoding)` hold.
 
 | Predicate | Meaning |
 |---|---|
@@ -722,7 +722,7 @@ The JSON report contains the following top-level fields:
 - `metrics`: file-level and function-level metrics, the hidden feature ratio by normalization pass, and the branch and expression metrics.
 - `warnings`: partial results, exhausted budgets, and failed checks.
 
-The report schema follows semantic versioning, as the fact schema does, and version 1.0 is published as a JSON Schema in `schema/report.schema.json`. A minor version may add fields, so readers ignore fields that they don't know. [interfaces.md](interfaces.md#report-schema-10) describes the schema and how a test keeps it complete.
+The report schema follows semantic versioning, as the fact schema does, and version 1.1 is published as a JSON Schema in `schema/report.schema.json`. A minor version may add fields, so readers ignore fields that they don't know. [interfaces.md](interfaces.md#report-schema-11) describes the schema and how a test keeps it complete.
 
 #### Fact cache
 

@@ -153,6 +153,8 @@ pub fn compare_image(sleigh: &mut Sleigh, image: &Image, report: &mut Report) {
     let bitness = match image.arch {
         capibara_loader::Arch::X86 => Bitness::Bits32,
         capibara_loader::Arch::X86_64 => Bitness::Bits64,
+        // iced-x86 decodes only x86.
+        capibara_loader::Arch::Aarch64 => return,
     };
     for section in &image.code_sections {
         let bytes = image.code_bytes(section);

@@ -53,6 +53,8 @@ pub enum Arch {
     X86,
     /// 64-bit x86.
     X86_64,
+    /// 64-bit ARM, little-endian.
+    Aarch64,
 }
 
 impl Arch {
@@ -61,6 +63,7 @@ impl Arch {
         match self {
             Arch::X86 => "x86:LE:32:default",
             Arch::X86_64 => "x86:LE:64:default",
+            Arch::Aarch64 => "AARCH64:LE:64:v8A",
         }
     }
 
@@ -68,7 +71,25 @@ impl Arch {
     pub fn pointer_size(self) -> u8 {
         match self {
             Arch::X86 => 4,
-            Arch::X86_64 => 8,
+            Arch::X86_64 | Arch::Aarch64 => 8,
+        }
+    }
+
+    /// Returns the name of the register that holds the return address of a
+    /// call in the Sleigh language, or `None` if calls push it.
+    pub fn link_register(self) -> Option<&'static str> {
+        match self {
+            Arch::X86 | Arch::X86_64 => None,
+            Arch::Aarch64 => Some("x30"),
+        }
+    }
+
+    /// Returns the name of the stack pointer in the Sleigh language.
+    pub fn stack_pointer(self) -> &'static str {
+        match self {
+            Arch::X86 => "ESP",
+            Arch::X86_64 => "RSP",
+            Arch::Aarch64 => "sp",
         }
     }
 }
@@ -106,6 +127,7 @@ impl std::fmt::Display for Arch {
         f.write_str(match self {
             Arch::X86 => "x86",
             Arch::X86_64 => "x86-64",
+            Arch::Aarch64 => "AArch64",
         })
     }
 }
@@ -388,6 +410,9 @@ pub struct Pointer {
     pub slot: u64,
     /// The address that the slot holds.
     pub target: u64,
+    /// True if the dynamic linker instead calls the target, a function that
+    /// chooses one of several versions of another, and stores its result.
+    pub resolver: bool,
 }
 
 /// Information from the header of a .NET assembly.
@@ -641,6 +666,27 @@ fn finish(image: &mut Image, data: &[u8]) {
     image.pointers.sort_by_key(|pointer| pointer.slot);
     image.pointers.dedup_by_key(|pointer| pointer.slot);
     image.packing_signs = packing::detect(image, data);
+    fill_pointers(image);
+}
+
+/// Writes the pointers that the dynamic linker fills in into the image's
+/// memory, so that every analysis reads what the program reads. LLVM's
+/// linker, which Android uses, leaves these slots zero in the file.
+fn fill_pointers(image: &mut Image) {
+    let size = usize::from(image.arch.pointer_size());
+    for pointer in image.pointers.iter().filter(|pointer| !pointer.resolver) {
+        let Some(region) = image
+            .regions
+            .iter_mut()
+            .find(|region| region.contains(pointer.slot))
+        else {
+            continue;
+        };
+        let start = (pointer.slot - region.address) as usize;
+        if let Some(slot) = region.data.get_mut(start..start.saturating_add(size)) {
+            slot.copy_from_slice(&pointer.target.to_le_bytes()[..size]);
+        }
+    }
 }
 
 /// Returns the size of a region, cut short so that it ends at the top of the
@@ -787,6 +833,8 @@ mod tests {
         assert_eq!(Arch::X86_64.sleigh_language(), "x86:LE:64:default");
         assert_eq!(Arch::X86.pointer_size(), 4);
         assert_eq!(Arch::X86_64.pointer_size(), 8);
+        assert_eq!(Arch::Aarch64.sleigh_language(), "AARCH64:LE:64:v8A");
+        assert_eq!(Arch::Aarch64.pointer_size(), 8);
     }
 
     #[test]

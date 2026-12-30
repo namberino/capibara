@@ -521,7 +521,11 @@ fn read_base_relocations(image: &mut Image, directory: Directory) {
                 _ => None,
             };
             if let Some(target) = target {
-                pointers.push(Pointer { slot, target });
+                pointers.push(Pointer {
+                    slot,
+                    target,
+                    resolver: false,
+                });
             }
         }
         block = block.saturating_add(u64::from(size));
@@ -597,7 +601,7 @@ fn read_load_config(image: &mut Image, directory: Directory) {
     // Offsets of the fields, which differ between 32-bit and 64-bit files.
     let (seh_table, guard_table, guard_flags) = match image.arch {
         Arch::X86 => (Some(0x40), 0x50, 0x58),
-        Arch::X86_64 => (None, 0x80, 0x90),
+        Arch::X86_64 | Arch::Aarch64 => (None, 0x80, 0x90),
     };
     let pointer_size = u64::from(image.arch.pointer_size());
     let field = |offset: u64| {

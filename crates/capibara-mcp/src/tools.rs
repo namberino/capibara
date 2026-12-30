@@ -66,7 +66,7 @@ pub fn definitions(structured: bool) -> Vec<Value> {
         "type": "object",
         "description": "Treat the file as raw code, such as shellcode, instead of a PE or ELF file.",
         "properties": {
-            "arch": {"type": "string", "enum": ["x86", "x86_64"], "description": "The architecture."},
+            "arch": {"type": "string", "enum": ["x86", "x86_64", "aarch64"], "description": "The architecture."},
             "base": {"type": "string", "description": "The address of the first byte, in hexadecimal with 0x or in decimal. The default is 0."},
             "os": {"type": "string", "enum": ["windows", "linux"], "description": "The operating system that the code runs on."},
         },
@@ -256,7 +256,8 @@ fn raw(arguments: &Map<String, Value>) -> Result<Option<Raw>> {
     let arch = match required(raw, "arch")? {
         "x86" => Arch::X86,
         "x86_64" => Arch::X86_64,
-        other => bail!("unknown architecture {other}; use x86 or x86_64"),
+        "aarch64" => Arch::Aarch64,
+        other => bail!("unknown architecture {other}; use x86, x86_64, or aarch64"),
     };
     let base = string(raw, "base")?.map_or(Ok(0), parse_address)?;
     let os = match string(raw, "os")? {

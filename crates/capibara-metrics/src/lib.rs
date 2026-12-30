@@ -156,6 +156,8 @@ fn decoder_disagreements(image: &Image, program: &Program) -> usize {
     let bitness = match image.arch {
         Arch::X86 => 32,
         Arch::X86_64 => 64,
+        // iced-x86 decodes only x86.
+        Arch::Aarch64 => return 0,
     };
     program
         .instructions

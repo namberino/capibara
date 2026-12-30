@@ -19,6 +19,7 @@ pub(crate) fn run(args: &LiftArgs) -> Result<()> {
     let image = match args.raw {
         Some(RawArch::X86) => capibara_loader::load_raw(&data, Arch::X86, args.base),
         Some(RawArch::X86_64) => capibara_loader::load_raw(&data, Arch::X86_64, args.base),
+        Some(RawArch::Aarch64) => capibara_loader::load_raw(&data, Arch::Aarch64, args.base),
         None => capibara_loader::load(&data)
             .with_context(|| format!("can't load {}", args.file.display()))?,
     };

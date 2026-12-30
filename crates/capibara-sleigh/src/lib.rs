@@ -60,6 +60,8 @@ impl Language {
     pub const X86: &'static str = "x86:LE:32:default";
     /// 64-bit x86.
     pub const X86_64: &'static str = "x86:LE:64:default";
+    /// 64-bit ARM, little-endian.
+    pub const AARCH64: &'static str = "AARCH64:LE:64:v8A";
 
     /// Returns every embedded language.
     pub fn all() -> impl Iterator<Item = Language> {

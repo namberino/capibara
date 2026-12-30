@@ -36,6 +36,8 @@ fn decoders_agree_on_the_corpus() {
         let sleigh = match image.arch {
             capibara_loader::Arch::X86 => &mut x86,
             capibara_loader::Arch::X86_64 => &mut x86_64,
+            // iced-x86 decodes only x86.
+            capibara_loader::Arch::Aarch64 => continue,
         };
         compare_image(sleigh, &image, &mut report);
         files += 1;

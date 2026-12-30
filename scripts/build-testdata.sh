@@ -92,6 +92,19 @@ ln -s "${rust_lld}" "${work}/ld.lld"
 compile -m32 -O2 "${freestanding[@]}" -static -fno-pic \
   -o "${out}/verdicts-elf-i386" "${src}/verdicts.c"
 
+# ARM64 programs, and a library with the packed relocations and the tags
+# that Android's tools use.
+arm64() {
+  "${clang}" --target=aarch64-linux-gnu --ld-path="${work}/ld.lld" \
+    "${freestanding[@]}" "$@"
+}
+arm64 -O2 -static -fno-pic -o "${out}/features-elf-aarch64" "${src}/aarch64.c"
+arm64 -O2 -DLIBRARY -shared -fPIC -Wl,-z,max-page-size=16384 \
+  -Wl,--pack-dyn-relocs=relr,--use-android-relr-tags \
+  -o "${out}/library-elf-aarch64.so" "${src}/aarch64.c"
+arm64 -O0 -static -fno-pic -o "${out}/opaque-elf-aarch64" "${src}/opaque.c"
+arm64 -O2 -static -fno-pic -o "${out}/verdicts-elf-aarch64" "${src}/verdicts.c"
+
 echo "Building PE files."
 cat > "${work}/kernel32.def" <<'EOF'
 LIBRARY kernel32.dll

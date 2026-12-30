@@ -356,7 +356,7 @@ impl Plugins {
 fn scratch_address(image: &Image) -> u64 {
     let candidates: &[u64] = match image.arch {
         Arch::X86 => &[0x6000_0000, 0x5000_0000, 0x4000_0000, 0x3000_0000],
-        Arch::X86_64 => &[
+        Arch::X86_64 | Arch::Aarch64 => &[
             0x6000_0000_0000,
             0x5000_0000_0000,
             0x4000_0000_0000,
